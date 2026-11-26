@@ -1,36 +1,51 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# =====================================================================
+# CONFIDENCIALIDAD: los datos del socio y cualquier derivado con datos
+# a nivel registro NUNCA se suben a Git.
+# =====================================================================
+data/
+outputs/
+*.xlsx
+*.xls
+*.xlsm
+*.parquet
+*.feather
+*.pkl
+*.pickle
+*.csv
+*.db
+*.sqlite
+*.duckdb
+# Excepción: tablas agregadas y documentación sí se versionan
+!docs/**/*.csv
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
-.yarn/install-state.gz
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
+# Secretos
+.env
+.env.*
+!.env.example
 *.pem
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
 
-# local env files
-.env*.local
-
-# vercel
-.vercel
-
-# typescript
+# Node / Next (la app vive en /web)
+node_modules/
+.next/
+out/
+.vercel/
 *.tsbuildinfo
 next-env.d.ts
+
+# SO / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
