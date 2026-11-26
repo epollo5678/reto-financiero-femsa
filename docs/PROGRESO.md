@@ -36,8 +36,7 @@ Todas las cifras de este archivo salen de `docs/generated/*.json` (generados por
   (patrón típico de fraccionamiento para no rebasar un umbral de autorización).
 
 **Pendiente**
-- ⏳ Cargar los datos a Supabase: falta `SUPABASE_DB_URL` en `.env`. El esquema ya está creado; al correr
-  `python -m pipeline.load_supabase` se carga y se verifica contra las métricas de Python.
+- ✅ (resuelto en la Fase 5) Datos cargados a Supabase y verificados contra Python.
 - Balanzas contables (INC-11) y movimientos FAR / inversiones en proceso (INC-10): dependen del socio.
 
 ## Fase 2 · El grafo contable — ✅ completa (26-nov-2026)
@@ -105,3 +104,32 @@ reglas del socio (piso de peso 0.5; ver ablación).
   se descartó por diseño.
 - Datos sintéticos y verdad de referencia construida: estas cifras demuestran que el método detecta patrones
   plantados, no fraude real.
+
+## Fases 4 y 5 · Motor de reglas variables y modelo de datos en Supabase — ✅ completas (26-nov-2026)
+
+**Qué se construyó**
+- `sql/04_dimensional.sql`: modelo Kimball en `dw` (grano = partida; `dim_fecha` con rol doble; 6 dimensiones con
+  llave sustituta; `dw.refrescar()`). Diagrama y decisiones en [MODELO_DIMENSIONAL.md](MODELO_DIMENSIONAL.md).
+- `sql/05_app.sql`: tablas de la app en `public` (reglas + historial, excepciones, scores, grafo, sugerencias, feedback,
+  cédulas, auditores, perfil de usuario, laboratorio de modelos).
+- `sql/06_motor_reglas.sql`: motor de reglas en Postgres con la misma semántica que Python: `evaluar_definicion`,
+  `vista_previa_regla`, `evaluar_regla`, `evaluar_todas`; trigger que versiona y re-evalúa al editar; vistas
+  `v_documentos`, `v_excepciones_activas`, `v_resumen_reglas`.
+- `sql/07_seguridad.sql`: RLS en todo, políticas mínimas, `security_invoker` en vistas, permisos de la service role.
+- `pipeline/scoring.py` (score de producción + explicación + segunda opinión del autoencoder),
+  `pipeline/suggest.py` (reglas sugeridas con evidencia), `pipeline/export_app.py` y
+  `pipeline/load_supabase.py` (despliegue completo e idempotente con verificación SQL vs Python).
+- 10 pruebas nuevas (`tests/test_supabase.py`, `tests/test_suggest.py`).
+
+**Números clave**
+| Métrica | Valor |
+|---|---|
+| Cargado en Supabase | 200,000 partidas · 84,893 documentos · 200,000 hechos en `dw` · 84,893 scores |
+| Verificación SQL vs Python | **33 de 33 coinciden** (conteos, señales y resultado de cada regla R1–R9) |
+| Editar una regla → re-evaluación | ~0.4 s (vista previa ~0.4 s; las 9 reglas ~5 s) |
+| Prioridad del score | alta 850 (1%) · media 3,396 (4%) · baja 80,647 |
+| Reglas sugeridas | 10 (8 asociaciones fuertes, 1 arista rara, 1 par de grupos nuevo) |
+| Despliegue completo | ~3 min (`python -m pipeline.load_supabase`) |
+
+**Hallazgo técnico**: la primera versión del motor tardaba ~25 s por regla dentro de PL/pgSQL (Postgres no inlinea las
+funciones cuando la definición llega como variable). Ejecutarlo con `EXECUTE` y la definición como literal lo bajó a < 1 s.

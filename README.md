@@ -41,9 +41,10 @@ jupyter nbconvert --to notebook --execute notebooks/01_exploracion.ipynb --outpu
 
 ### Supabase
 
-1. Aplicar `sql/01_raw.sql`, `sql/02_limpio.sql`, `sql/03_vistas_derivadas.sql` (ya aplicadas en el proyecto).
-2. Copiar `.env.example` a `.env` y poner `SUPABASE_DB_URL` (Session pooler).
-3. `python -m pipeline.load_supabase` → carga raw con COPY (idempotente), ejecuta `limpio.refrescar()` y
-   compara los conteos de SQL contra los de Python.
+1. Copiar `.env.example` a `.env` y poner `SUPABASE_DB_URL` (cadena **Session pooler**, sin corchetes en la contraseña).
+2. Correr el benchmark una vez (`python -m pipeline.benchmark`) para congelar los pesos del score.
+3. `python -m pipeline.load_supabase` → aplica `sql/01…07`, carga raw con COPY, refresca `limpio` y `dw`, carga las
+   tablas de la app, evalúa las reglas en SQL y verifica SQL vs Python (idempotente; ~3 min).
+   Modelo de datos: [docs/MODELO_DIMENSIONAL.md](docs/MODELO_DIMENSIONAL.md).
 
 Avance por fase: [docs/PROGRESO.md](docs/PROGRESO.md).
