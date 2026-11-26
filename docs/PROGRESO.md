@@ -63,3 +63,45 @@ Todas las cifras de este archivo salen de `docs/generated/*.json` (generados por
 **Lectura**: las cuentas de bancos, clientes y proveedores son los grandes puentes entre ciclos; por eso tocar bancos
 no es raro por sí mismo, lo raro es *con qué* se toca. El grafo convierte esa intuición en números (rareza de aristas,
 cruce de comunidades, distancia a pares) que alimentan el score de la Fase 3.
+
+## Fase 3 · Benchmark de algoritmos — ✅ completa (26-nov-2026)
+
+**Qué se construyó**
+- `pipeline/doc_features.py`: 21 atributos por documento (9 del grafo + 12 tabulares), recalculados en cada universo.
+- `pipeline/inject.py`: 7 tipos de anomalía documentados × 30 documentos, en copias del universo (nunca el original).
+- `pipeline/models.py`: 13 métodos — reglas literales y ajustadas, sorpresa en el grafo, Isolation Forest, LOF, HBOS,
+  ECOD, autoencoder, Node2Vec + IF, cruce de comunidades, **LedgerGraph** (score aditivo en bits de sorpresa, pesos
+  iguales y ajustados) y ensamble por promedio de rangos.
+- `pipeline/benchmark.py` (12.7 min la corrida completa) y `pipeline/ablation.py`; `notebooks/03_benchmark.ipynb`.
+- Protocolo: semillas 0–4 de ajuste y 5–14 de reporte; leave-one-type-out; casos conocidos sin inyección; los casos
+  conocidos y los documentos ambiguos se excluyen del pool de evaluación.
+- 8 pruebas nuevas (36 en total, todas pasan).
+
+**Números clave** (fuente: `docs/generated/fase3_metricas.json`, media ± d.e. en 10 semillas de reporte)
+| Método | PR-AUC | P@100 | R@500 | Docs para capturar 90% | Explicabilidad |
+|---|---|---|---|---|---|
+| **LedgerGraph (pesos ajustados)** ← elegido | **0.364 ± 0.042** | 0.53 | 0.58 | 3,394 (4.0%) | 5 |
+| Autoencoder | 0.324 ± 0.050 | 0.46 | 0.61 | 1,908 (2.3%) | 2 |
+| Sorpresa en el grafo | 0.250 ± 0.010 | 0.54 | 0.34 | — | 5 |
+| Reglas del socio (con excepciones) | 0.052 ± 0.014 | 0.13 | 0.23 | 65,191 (76.9%) | 5 |
+| Reglas del socio (literales) | 0.008 ± 0.004 | 0.04 | 0.04 | 70,047 (82.7%) | 5 |
+
+- Casos conocidos (universo real): LedgerGraph pone al **100% de los documentos dados** (FTREJO, SAP_SOPORTE,
+  RMORALESC) en el top 500 y al **100% de los 219** en el top 1,000. El top 10 del universo real son todos casos conocidos.
+- Muestreo aleatorio: para capturar el 90% hay que revisar el 90% del universo.
+
+**Por qué LedgerGraph:** mejor PR-AUC entre todos los métodos y explicabilidad máxima: cada documento se explica con
+puntos por evidencia (regla del socio, rareza de la combinación, usuario de baja, monto redondo…). Nunca apaga las
+reglas del socio (piso de peso 0.5; ver ablación).
+
+**Límites (reportados, no escondidos)**
+- LedgerGraph casi no detecta "usuario fuera de su área" (recall@500 = 0.05); el autoencoder (0.88) y LOF (0.86) sí.
+  → Recomendación para la Fase 4/6: una "segunda opinión" del autoencoder en la bandeja.
+- "Manual en fin de semana" y "rezago extremo" compiten con 394 y 114 documentos reales con la misma señal (sin
+  etiqueta), así que la evaluación por inyección subestima a todos los métodos en esos tipos.
+- Leave-one-type-out: los pesos generalizan en 6 de 7 tipos; en "monto redondo" el recall cae de 1.00 a 0.20 si el
+  ajuste no vio ese tipo (su peso alto viene de las inyecciones).
+- Ablación: permitir pesos en 0 sube el PR-AUC a 0.546 pero apaga 10 de 15 evidencias, incluida la regla del socio;
+  se descartó por diseño.
+- Datos sintéticos y verdad de referencia construida: estas cifras demuestran que el método detecta patrones
+  plantados, no fraude real.
