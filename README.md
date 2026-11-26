@@ -47,4 +47,30 @@ jupyter nbconvert --to notebook --execute notebooks/01_exploracion.ipynb --outpu
    tablas de la app, evalúa las reglas en SQL y verifica SQL vs Python (idempotente; ~3 min).
    Modelo de datos: [docs/MODELO_DIMENSIONAL.md](docs/MODELO_DIMENSIONAL.md).
 
+### App web (Next.js 14)
+
+```bash
+cd web
+npm install
+cp .env.local.example .env.local   # SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (y GEMINI_API_KEY para el copiloto)
+npm run dev                        # http://localhost:3000
+```
+
+La app solo llama funciones SQL (`sql/08_api_app.sql`, `09_api_acciones.sql`, `10_api_cedulas.sql`): toda la lógica
+vive en Postgres. Las llaves se usan únicamente del lado del servidor.
+
+| Pantalla | Ruta |
+|---|---|
+| Resumen ejecutivo (+ resumen del periodo con el copiloto) | `/` |
+| Explorador del grafo (Sigma.js) | `/grafo` |
+| Bandeja de excepciones (+ exportar Excel/CSV) | `/excepciones` |
+| Detalle de documento (+ feedback y cédula) | `/documento/[id]` |
+| Constructor de reglas con vista previa en vivo | `/reglas` |
+| Reglas sugeridas | `/sugerencias` |
+| Riesgo por usuario | `/usuarios`, `/usuarios/[id]` |
+| Laboratorio de modelos | `/laboratorio` |
+
+**Vercel:** importar el repo con *Root Directory* = `web` y definir `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+`GEMINI_API_KEY` (y opcional `GEMINI_MODEL`) como variables de entorno del proyecto.
+
 Avance por fase: [docs/PROGRESO.md](docs/PROGRESO.md).

@@ -133,3 +133,34 @@ reglas del socio (piso de peso 0.5; ver ablación).
 
 **Hallazgo técnico**: la primera versión del motor tardaba ~25 s por regla dentro de PL/pgSQL (Postgres no inlinea las
 funciones cuando la definición llega como variable). Ejecutarlo con `EXECUTE` y la definición como literal lo bajó a < 1 s.
+
+## Fase 6 · App web — ✅ completa (26-nov-2026)
+
+**Qué se construyó**
+- `sql/08_api_app.sql`, `sql/09_api_acciones.sql`: API en SQL, una función por pantalla (lecturas y escrituras).
+  La app no tiene lógica de negocio: solo llama `rpc`. Tiempos medidos: < 1.3 s por pantalla (resumen global ~1 s).
+- Next.js 14 (App Router) + TypeScript + Tailwind + componentes estilo shadcn/ui (Radix + cva), Sigma.js (grafo),
+  Recharts (gráficas), ExcelJS (exportación). 8 pantallas: resumen, grafo, bandeja, documento, constructor de reglas,
+  sugeridas, usuarios, laboratorio. Filtros globales por país, sociedad y periodo en la URL.
+- Bucle de aprendizaje: marcar 3 documentos con la misma combinación como "esperados" genera una sugerencia de
+  excepción; al aceptarla, la regla se actualiza y se re-evalúa (probado: R2 156 → 142 excepciones activas).
+- `npm run build` compila las 11 rutas; ESLint sin errores.
+
+**Verificado en el navegador con datos reales**: resumen (856 excepciones, $136.7 M en riesgo, 850 prioridad alta),
+bandeja con exportación (Excel válido y CSV de 856 filas), detalle de documento con explicación en lenguaje claro,
+clic en el grafo → documentos detrás, constructor de reglas (quitar la exclusión de IVA en R4: vista previa 58 → 17,917
+documentos sin guardar), sugerencias, usuarios y laboratorio. Las escrituras (regla nueva, edición con versión,
+feedback, aceptar/rechazar sugerencias) se probaron dentro de una transacción con ROLLBACK.
+
+## Fase 7 · Copiloto de auditoría — 🟡 construido, pendiente de probar con la llave de Gemini
+
+**Qué se construyó**
+- `web/src/lib/copiloto.ts` + `web/src/app/actions-copiloto.ts`: cédula por documento con formato fijo (qué pasó, por
+  qué es atípico, riesgo, evidencia sugerida, a quién escalar, prioridad, limitaciones) y resumen ejecutivo del periodo.
+  Vercel AI SDK (`generateText` + salida estructurada con zod) con Gemini.
+- Anti-alucinación: el LLM solo recibe un JSON de hechos; después, **cada cifra del texto se verifica contra el
+  contexto** y las que no se encuentran se listan en la cédula como "cifras no verificadas".
+- Caché en Supabase por hash del contexto (`sql/10_api_cedulas.sql`); exportación a Word (.docx) y a PDF (impresión).
+
+**Pendiente**: agregar `GEMINI_API_KEY` en `web/.env.local` y probar una cédula real. Sin la llave, el botón muestra
+claramente que falta la configuración (no simula una respuesta).
