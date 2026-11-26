@@ -39,3 +39,27 @@ Todas las cifras de este archivo salen de `docs/generated/*.json` (generados por
 - ⏳ Cargar los datos a Supabase: falta `SUPABASE_DB_URL` en `.env`. El esquema ya está creado; al correr
   `python -m pipeline.load_supabase` se carga y se verifica contra las métricas de Python.
 - Balanzas contables (INC-11) y movimientos FAR / inversiones en proceso (INC-10): dependen del socio.
+
+## Fase 2 · El grafo contable — ✅ completa (26-nov-2026)
+
+**Qué se construyó**
+- `pipeline/graph.py`: grafo de co-ocurrencia (docs, monto, PMI), flujo dirigido cargo → abono con reparto
+  proporcional, bipartitos usuario–cuenta y usuario–combinación, grafo heterogéneo documento–cuenta–usuario–sociedad
+  y subgrafo de explicación; Louvain y Leiden con barrido de resolución y estabilidad (ARI entre semillas);
+  centralidad (fuerza, intermediación, PageRank, PageRank del flujo); coeficiente de participación; distancia a pares.
+- `notebooks/02_grafo.ipynb` (Run All ≈ 20 s), `docs/generated/fase2_*`, 4 gráficas en `docs/img/f2_*`.
+- 6 pruebas nuevas (`tests/test_graph.py`).
+
+**Números clave** (fuente: `docs/generated/fase2_metricas.json`)
+| Métrica | Valor |
+|---|---|
+| Grafo de cuentas | 44 nodos, 150 aristas, densidad 0.159, 2 componentes (la depreciación queda aislada) |
+| Comunidades | 7 · modularidad 0.551 · Louvain = Leiden (ARI 1.0) · estable entre 10 semillas (ARI 1.0) |
+| Ciclos recuperados sin supervisión | Ventas y cobranza · Compras y pagos · Inventarios y costo · Provisiones · Tesorería e intereses · Depreciación · Incobrables |
+| Aristas raras (≤ 10 docs) | 55 de 150 |
+| Documentos que cruzan comunidades | 9.07% del universo vs **52.05%** de los casos conocidos (5.7×) |
+| Distancia a pares (top) | FTREJO 0.77 · CAGUILAR 0.70 · GSALINAS 0.58 · RMORALESC 0.44 |
+
+**Lectura**: las cuentas de bancos, clientes y proveedores son los grandes puentes entre ciclos; por eso tocar bancos
+no es raro por sí mismo, lo raro es *con qué* se toca. El grafo convierte esa intuición en números (rareza de aristas,
+cruce de comunidades, distancia a pares) que alimentan el score de la Fase 3.
