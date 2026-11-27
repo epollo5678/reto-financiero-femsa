@@ -73,4 +73,20 @@ vive en Postgres. Las llaves se usan únicamente del lado del servidor.
 **Vercel:** importar el repo con *Root Directory* = `web` y definir `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
 `GEMINI_API_KEY` (y opcional `GEMINI_MODEL`) como variables de entorno del proyecto.
 
-Avance por fase: [docs/PROGRESO.md](docs/PROGRESO.md).
+### Databricks
+
+Notebook autocontenido en [`databricks/`](databricks/) (mismos resultados que el pipeline). Guía: [docs/DATABRICKS.md](docs/DATABRICKS.md).
+
+## Documentación
+
+| Documento | Para qué |
+|---|---|
+| [METODOLOGIA.md](docs/METODOLOGIA.md) | Cada método explicado desde cero, con analogías, y cómo defenderlo |
+| [RESULTADOS.md](docs/RESULTADOS.md) | Hallazgos con gráficas, recomendaciones y límites |
+| [DIAGRAMA_PROCESO.md](docs/DIAGRAMA_PROCESO.md) | Cómo se aplican las reglas en cada punto del proceso (pedido del COE) |
+| [MODELO_DIMENSIONAL.md](docs/MODELO_DIMENSIONAL.md) | Modelo Kimball y tablas de Supabase |
+| [POWERBI_SPEC.md](docs/POWERBI_SPEC.md) | Guía para armar el tablero (relaciones, DAX, páginas, colores) |
+| [GUION_DEMO.md](docs/GUION_DEMO.md) | Guion de 8–10 minutos para la presentación |
+| [DATABRICKS.md](docs/DATABRICKS.md) | Importar y correr el notebook; arquitectura de producción |
+| [PROGRESO.md](docs/PROGRESO.md) | Avance por fase con números clave |
+| [GUIA_EQUIPO.pdf](docs/GUIA_EQUIPO.pdf) | Guía definitiva para el equipo, de nivel básico a avanzado |

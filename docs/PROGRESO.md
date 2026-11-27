@@ -172,3 +172,12 @@ claramente que falta la configuración (no simula una respuesta).
   y salidas Delta + CSV. Guía paso a paso en [DATABRICKS.md](DATABRICKS.md).
 - **Validado localmente** (corre en ~1 min): scores idénticos al pipeline para los 84,893 documentos, mismas
   prioridades (850 / 3,396 / 80,647), mismas reglas (R1=116 … R9=10) y 856 documentos en la bandeja, igual que la app.
+
+## Fase 9 · Documentación — ✅ completa (26-nov-2026)
+
+[METODOLOGIA](METODOLOGIA.md), [RESULTADOS](RESULTADOS.md), [DIAGRAMA_PROCESO](DIAGRAMA_PROCESO.md),
+[POWERBI_SPEC](POWERBI_SPEC.md), [GUION_DEMO](GUION_DEMO.md), README y la guía PDF para el equipo (`docs/GUIA_EQUIPO.pdf`).
+
+### Pendientes que dependen de terceros
+- Probar el copiloto con `GEMINI_API_KEY`; `SUPABASE_SERVICE_ROLE_KEY` para el despliegue en Vercel.
+- Balanzas contables y movimientos de FAR / inversiones en proceso (socio).
