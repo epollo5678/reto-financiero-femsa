@@ -4,79 +4,39 @@
 
 @layer base {
   :root {
-    --background: 225 14% 4%;
-    --foreground: 42 18% 91%;
-    --card: 228 11% 7%;
-    --card-foreground: 42 18% 91%;
-    --popover: 228 11% 8%;
-    --popover-foreground: 42 18% 91%;
-    --primary: 42 18% 91%;
-    --primary-foreground: 225 14% 5%;
-    --secondary: 228 9% 11%;
-    --secondary-foreground: 42 14% 86%;
-    --muted: 228 9% 11%;
-    --muted-foreground: 40 5% 54%;
-    --accent: 228 9% 13%;
-    --accent-foreground: 42 18% 91%;
-    --destructive: 11 100% 61%;
+    --background: 0 0% 100%;
+    --foreground: 240 3% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 3% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 3% 12%;
+    --primary: 211 100% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 11% 96%;
+    --secondary-foreground: 240 3% 12%;
+    --muted: 240 11% 96%;
+    --muted-foreground: 240 2% 44%;
+    --accent: 240 11% 96%;
+    --accent-foreground: 240 3% 12%;
+    --destructive: 3 100% 59%;
     --destructive-foreground: 0 0% 100%;
-    --border: 228 8% 14%;
-    --input: 228 8% 17%;
-    --ring: 11 100% 61%;
-    --radius: 0.85rem;
-    color-scheme: dark;
+    --border: 240 6% 90%;
+    --input: 240 5% 84%;
+    --ring: 211 100% 45%;
+    --radius: 1.125rem;
+    color-scheme: light;
   }
   * {
     @apply border-border;
   }
-  html {
-    background: #08090b;
-  }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "tnum" 1, "ss01" 1;
-    background:
-      radial-gradient(1200px 600px at 75% -10%, rgba(255, 90, 54, 0.07), transparent 60%),
-      radial-gradient(900px 500px at 10% 0%, rgba(124, 196, 255, 0.05), transparent 60%),
-      #08090b;
-    background-attachment: fixed;
-  }
-  /* Grano de película: le quita el acabado "plástico" a las superficies planas */
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    pointer-events: none;
-    opacity: 0.05;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    font-feature-settings: "cv11" 1, "ss01" 1, "ss03" 1;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
   }
   ::selection {
-    background: rgba(255, 90, 54, 0.35);
-    color: #fff;
-  }
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #1f2026;
-    border-radius: 999px;
-    border: 3px solid transparent;
-    background-clip: content-box;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #2d2f36;
-    background-clip: content-box;
-    border: 3px solid transparent;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  select option {
-    background: #131418;
-    color: #ece9e2;
+    background: rgba(0, 113, 227, 0.18);
   }
 }
 
@@ -87,49 +47,46 @@
   .num {
     font-variant-numeric: tabular-nums;
   }
+  /* Etiqueta pequeña sobre una cifra o un título (estilo Apple: sin mayúsculas forzadas) */
   .eyebrow {
-    @apply font-mono text-[10.5px] uppercase tracking-eyebrow text-muted-foreground;
+    @apply text-[13px] font-semibold tracking-[-0.01em] text-gris;
   }
+  /* Titulares grandes: Inter semibold con tracking negativo, como SF Pro Display */
   .display {
-    @apply font-serif font-normal tracking-[-0.02em];
-  }
-  .hairline {
-    border-color: rgba(255, 255, 255, 0.07);
-  }
-  .glass {
-    background: linear-gradient(180deg, rgba(22, 23, 28, 0.78), rgba(13, 14, 17, 0.72));
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    @apply font-semibold tracking-[-0.035em] text-tinta;
   }
   .panel {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.008));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 20px 50px -30px rgba(0, 0, 0, 0.8);
+    @apply rounded-4xl bg-white shadow-tile;
   }
-  .mask-fade-b {
-    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  .tile {
+    @apply rounded-4xl bg-gris-fondo;
+  }
+  .glass {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
   }
   .text-gradient {
-    background: linear-gradient(180deg, #fff 10%, #9c9a94 120%);
+    color: #1d1d1f;
+  }
+  /* Degradado cálido para la palabra que importa (como los titulares de producto de Apple) */
+  .text-signal-gradient {
+    background: linear-gradient(90deg, #ff3b30 0%, #ff6a00 55%, #ff9f0a 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
-  .text-signal-gradient {
-    background: linear-gradient(180deg, #ffb39f 0%, #ff5a36 70%);
+  .text-azul-gradient {
+    background: linear-gradient(90deg, #0071e3 0%, #5e5ce6 60%, #bf5af2 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 }
 
-/* La cédula se imprime como papel, no como pantalla */
 @media print {
   html,
   body {
     background: #fff !important;
-    color: #111 !important;
-  }
-  body::after {
-    display: none;
   }
 }

@@ -8,9 +8,8 @@ const config: Config = {
     container: { center: true, padding: "2rem" },
     extend: {
       fontFamily: {
-        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
-        serif: ["var(--font-serif)", "ui-serif", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "SF Pro Text", "system-ui", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -25,25 +24,26 @@ const config: Config = {
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
-        // Paleta de señal: un solo color cálido para lo que pide atención, el resto en frío
-        signal: { DEFAULT: "#ff5a36", soft: "#ff8a6b", deep: "#c2381c" },
-        ember: "#f2b544",
-        glacier: "#7cc4ff",
-        mint: "#5fe0a8",
-        bone: "#ece9e2",
-        ink: { DEFAULT: "#08090b", 1: "#0d0e11", 2: "#131418", 3: "#1b1c21" },
+        // Paleta estilo Apple: tinta casi negra, grises cálidos, azul de acción y un rojo para lo que pide atención
+        tinta: "#1d1d1f",
+        gris: { DEFAULT: "#6e6e73", claro: "#86868b", linea: "#d2d2d7", fondo: "#f5f5f7", suave: "#fbfbfd" },
+        azul: { DEFAULT: "#0071e3", hover: "#0077ed", texto: "#0066cc" },
+        alerta: { DEFAULT: "#ff3b30", texto: "#d70015" },
+        ambar: { DEFAULT: "#ff9f0a", texto: "#b25000" },
+        verde: { DEFAULT: "#34c759", texto: "#248a3d" },
       },
-      borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
-      letterSpacing: { eyebrow: "0.16em" },
+      borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 4px)", sm: "calc(var(--radius) - 6px)", "4xl": "28px" },
+      boxShadow: {
+        tile: "0 2px 6px rgba(0,0,0,0.02), 0 12px 32px -8px rgba(0,0,0,0.08)",
+        flota: "0 4px 12px rgba(0,0,0,0.06), 0 24px 60px -16px rgba(0,0,0,0.18)",
+      },
       keyframes: {
-        "pulse-ring": { "0%": { transform: "scale(0.8)", opacity: "0.7" }, "100%": { transform: "scale(2.4)", opacity: "0" } },
+        "pulse-ring": { "0%": { transform: "scale(0.8)", opacity: "0.6" }, "100%": { transform: "scale(2.4)", opacity: "0" } },
         shimmer: { "0%": { backgroundPosition: "-200% 0" }, "100%": { backgroundPosition: "200% 0" } },
-        drift: { "0%,100%": { transform: "translate3d(0,0,0)" }, "50%": { transform: "translate3d(0,-6px,0)" } },
       },
       animation: {
         "pulse-ring": "pulse-ring 2.2s cubic-bezier(0.2,0.6,0.3,1) infinite",
         shimmer: "shimmer 2.4s linear infinite",
-        drift: "drift 6s ease-in-out infinite",
       },
     },
   },

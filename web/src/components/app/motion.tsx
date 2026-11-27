@@ -11,8 +11,8 @@ export function Reveal({ children, delay = 0, y = 14, className }: { children: R
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y, filter: "blur(6px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={{ opacity: 0, y }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.9, delay, ease: EASE }}
     >
       {children}
@@ -68,10 +68,10 @@ export function Num({ value, format = "int", duration = 1.4, className }: { valu
 /** Barra que crece al aparecer. */
 export function Bar({ pct, color, className, delay = 0 }: { pct: number; color: string; className?: string; delay?: number }) {
   return (
-    <div className={className ?? "h-[3px] w-full overflow-hidden rounded-full bg-white/[0.05]"}>
+    <div className={className ?? "h-[5px] w-full overflow-hidden rounded-full bg-black/[0.06]"}>
       <motion.div
         className="h-full rounded-full"
-        style={{ background: color, boxShadow: `0 0 12px ${color}55` }}
+        style={{ background: color }}
         initial={{ width: 0 }}
         animate={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
         transition={{ duration: 1.1, delay, ease: EASE }}
@@ -81,20 +81,19 @@ export function Bar({ pct, color, className, delay = 0 }: { pct: number; color: 
 }
 
 /** Anillo de percentil (qué tan arriba está el documento en el universo). */
-export function Anillo({ pct, size = 132, color = "#ff5a36", children }: { pct: number; size?: number; color?: string; children?: React.ReactNode }) {
-  const r = size / 2 - 6;
+export function Anillo({ pct, size = 132, color = "#ff3b30", children }: { pct: number; size?: number; color?: string; children?: React.ReactNode }) {
+  const r = size / 2 - 8;
   const c = 2 * Math.PI * r;
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={2} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth={8} />
         <motion.circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round"
+          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={8} strokeLinecap="round"
           strokeDasharray={c}
           initial={{ strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(100, pct)) / 100) }}
           transition={{ duration: 1.8, ease: EASE, delay: 0.3 }}
-          style={{ filter: `drop-shadow(0 0 6px ${color})` }}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>

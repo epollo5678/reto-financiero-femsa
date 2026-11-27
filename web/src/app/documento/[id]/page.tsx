@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { rpc } from "@/lib/db";
 import { qsDe, type SP } from "@/lib/filtros";
 import { fmt, GRUPO_LABEL } from "@/lib/utils";
@@ -29,12 +29,12 @@ interface Detalle {
   cedulas: { id: number; modelo: string; creado_en: string }[];
 }
 
-function Bloque({ n, titulo, children, className }: { n: string; titulo: string; children: React.ReactNode; className?: string }) {
+function Bloque({ titulo, sub, children, className }: { titulo: string; sub?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <InView className={className}>
-      <div className="mb-6 flex items-baseline gap-4">
-        <span className="font-mono text-[11px] text-signal">{n}</span>
-        <h2 className="display text-[28px] leading-none">{titulo}</h2>
+      <div className="mb-7">
+        <h2 className="display text-[32px] leading-tight md:text-[40px]">{titulo}</h2>
+        {sub && <p className="mt-2 text-[17px] text-gris">{sub}</p>}
       </div>
       {children}
     </InView>
@@ -79,146 +79,181 @@ export default async function DocumentoPage({ params, searchParams }: { params: 
   const explicadas = d.reglas.filter((r) => r.estado === "explicado");
   const cargos = d.lineas.filter((l) => l.dh === "S");
   const abonos = d.lineas.filter((l) => l.dh !== "S");
-  const colorP = doc.prioridad === "alta" ? "#ff5a36" : doc.prioridad === "media" ? "#f2b544" : "#8b8a85";
+  const colorP = doc.prioridad === "alta" ? "#ff3b30" : doc.prioridad === "media" ? "#ff9f0a" : "#86868b";
+  const nAlertas = frases.filter((f) => f.alerta).length;
 
   return (
     <>
-      <Link href={`/excepciones${qs}`} className="group mb-10 inline-flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground transition hover:text-foreground">
-        <ArrowLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-0.5" />Bandeja
+      <Link href={`/excepciones${qs}`} className="group mb-10 inline-flex items-center gap-1 text-[15px] text-azul-texto hover:underline">
+        <ChevronLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" />Bandeja
       </Link>
 
-      {/* ── Encabezado ─────────────────────────────────────────── */}
-      <Reveal className="mb-20 grid items-end gap-10 lg:grid-cols-[1fr_auto]">
-        <div>
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="font-mono text-[13px] text-foreground/80">{doc.doc_id}</span>
-            <Prioridad p={doc.prioridad} />
-            <Veredicto v={d.feedback[0]?.veredicto} />
+      {/* ── Héroe: el monto es el titular ──────────────────────── */}
+      <Reveal className="mb-24">
+        <div className="grid items-center gap-12 lg:grid-cols-[1fr_auto]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full bg-black/[0.05] px-3 py-1 font-mono text-[13px] text-tinta">{doc.doc_id}</span>
+              <Prioridad p={doc.prioridad} />
+              <Veredicto v={d.feedback[0]?.veredicto} />
+            </div>
+            <div className="display num mt-6 break-words text-[clamp(56px,8.5vw,112px)] leading-[0.95] tracking-[-0.05em]">
+              <Num value={doc.monto_mxn} format="mxnFull" duration={1.6} />
+            </div>
+            <div className="mt-4 text-[19px] tracking-[-0.015em] text-gris">
+              Monto en pesos{doc.moneda !== "MXN" ? ` · capturado en ${doc.moneda}` : ""}
+            </div>
           </div>
-          <div className="display num mt-5 text-[clamp(64px,8vw,104px)] leading-[0.9] text-gradient">
-            <Num value={doc.monto_mxn} format="mxnFull" duration={1.6} />
-          </div>
-          <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-            {[
-              ["Usuario", <Link key="u" href={`/usuarios/${encodeURIComponent(doc.usuario)}${qs}`} className="underline decoration-white/15 underline-offset-4 hover:decoration-white/50">{doc.usuario}</Link>, `${doc.area} · ${doc.tipo_usuario}`],
-              ["Sociedad", `${doc.sociedad} · ${doc.pais}`, doc.sociedad_nombre],
-              ["Tipo", `${doc.tipo_doc} · ${doc.transaccion}`, `${doc.tipo_doc_desc} · ${doc.captura_manual ? "manual" : "automática"}`],
-              ["Fecha contable", fmt.fecha(doc.fecha_contable), `creado ${fmt.fecha(doc.fecha_creacion)}`],
-            ].map(([k, v, s]) => (
-              <div key={k as string}>
-                <div className="eyebrow text-[9.5px]">{k}</div>
-                <div className="mt-1.5 text-[15px]">{v}</div>
-                <div className="mt-0.5 text-[11.5px] text-muted-foreground">{s}</div>
+          <div className="panel flex items-center gap-8 p-7">
+            <Anillo pct={doc.percentil} color={colorP} size={160}>
+              <div>
+                <div className="num text-[44px] font-semibold leading-none tracking-[-0.04em] text-tinta">{fmt.dec1(doc.score)}</div>
+                <div className="mt-1.5 text-[13px] font-medium text-gris">score</div>
               </div>
-            ))}
+            </Anillo>
+            <div className="space-y-5">
+              <div>
+                <div className="eyebrow">Percentil</div>
+                <div className="num mt-1 text-[24px] font-semibold tracking-[-0.02em] text-tinta">{fmt.dec2(doc.percentil)}</div>
+              </div>
+              <div>
+                <div className="eyebrow">Segunda opinión</div>
+                <div className="num mt-1 text-[24px] font-semibold tracking-[-0.02em] text-tinta">{fmt.dec1(doc.segunda_opinion)}</div>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-8">
-          <Anillo pct={doc.percentil} color={colorP} size={150}>
-            <div>
-              <div className="display num text-[38px] leading-none">{fmt.dec1(doc.score)}</div>
-              <div className="eyebrow mt-1.5 text-[9px]">score</div>
+
+        <div className="tile mt-12 grid grid-cols-2 gap-y-6 px-2 py-7 md:grid-cols-4 md:divide-x md:divide-black/[0.08]">
+          {[
+            ["Usuario", <Link key="u" href={`/usuarios/${encodeURIComponent(doc.usuario)}${qs}`} className="text-azul-texto hover:underline">{doc.usuario} ›</Link>, `${doc.area} · ${doc.tipo_usuario}`],
+            ["Sociedad", `${doc.sociedad} · ${doc.pais}`, doc.sociedad_nombre],
+            ["Tipo", `${doc.tipo_doc} · ${doc.transaccion}`, `${doc.tipo_doc_desc} · ${doc.captura_manual ? "manual" : "automática"}`],
+            ["Fecha contable", fmt.fecha(doc.fecha_contable), `creado ${fmt.fecha(doc.fecha_creacion)}`],
+          ].map(([k, v, s]) => (
+            <div key={k as string} className="min-w-0 px-6">
+              <div className="eyebrow">{k}</div>
+              <div className="mt-1.5 truncate text-[19px] font-semibold tracking-[-0.02em] text-tinta">{v}</div>
+              <div className="mt-1 truncate text-[13px] text-gris">{s}</div>
             </div>
-          </Anillo>
-          <div className="space-y-4">
-            <div><div className="eyebrow text-[9.5px]">Percentil</div><div className="num mt-1 font-mono text-[15px]">{fmt.dec2(doc.percentil)}</div></div>
-            <div><div className="eyebrow text-[9.5px]">2ª opinión</div><div className="num mt-1 font-mono text-[15px]">{fmt.dec1(doc.segunda_opinion)}</div></div>
-          </div>
+          ))}
         </div>
       </Reveal>
 
       <div className="grid gap-16 xl:grid-cols-[1fr_380px]">
-        <div className="space-y-20">
+        <div className="min-w-0 space-y-24">
           {/* ── Por qué ─────────────────────────────────────────── */}
-          <Bloque n="01" titulo="Por qué es atípico">
-            <ol className="divide-y divide-white/[0.05] border-y border-white/[0.05]">
+          <Bloque titulo="Por qué es atípico." sub={nAlertas > 0 ? <>{nAlertas} {nAlertas === 1 ? "señal pide" : "señales piden"} atención.</> : undefined}>
+            <ol className="divide-y divide-black/[0.06] overflow-hidden rounded-4xl bg-white shadow-tile ring-1 ring-black/[0.04]">
               {frases.map((f, i) => (
-                <li key={i} className="grid grid-cols-[40px_1fr] gap-4 py-5 [&_b]:font-medium [&_b]:text-foreground">
-                  <span className={`font-mono text-[11px] ${f.alerta ? "text-signal" : "text-muted-foreground/60"}`}>{String(i + 1).padStart(2, "0")}</span>
-                  <span className={`text-[17px] leading-relaxed ${f.alerta ? "text-foreground/90" : "text-muted-foreground"}`}>{f.t}</span>
+                <li key={i} className="grid grid-cols-[40px_1fr] items-start gap-5 px-7 py-6 [&_b]:font-semibold [&_b]:text-tinta">
+                  <span className={`num grid h-9 w-9 place-items-center rounded-full text-[15px] font-semibold ${f.alerta ? "bg-alerta text-white" : "bg-black/[0.05] text-gris"}`}>
+                    {i + 1}
+                  </span>
+                  <span className={`pt-1 text-[17px] leading-[1.55] ${f.alerta ? "text-tinta" : "text-gris"}`}>{f.t}</span>
                 </li>
               ))}
             </ol>
           </Bloque>
 
           {/* ── Subgrafo ────────────────────────────────────────── */}
-          <Bloque n="02" titulo="El asiento como red">
-            <div className="panel rounded-2xl border border-white/[0.07] p-4">
-              <Subgrafo docId={doc.doc_id} usuario={doc.usuario} sociedad={doc.sociedad} pais={doc.pais} lineas={d.lineas} aristas={d.aristas} />
+          <Bloque titulo="El asiento como red." sub="Cargos a la izquierda. Abonos a la derecha.">
+            <div className="tile p-4 md:p-6">
+              <div className="overflow-hidden rounded-3xl bg-white p-2 shadow-tile md:p-4">
+                <Subgrafo docId={doc.doc_id} usuario={doc.usuario} sociedad={doc.sociedad} pais={doc.pais} lineas={d.lineas} aristas={d.aristas} />
+              </div>
             </div>
           </Bloque>
 
           {/* ── Partidas ────────────────────────────────────────── */}
-          <Bloque n="03" titulo="Partidas">
-            <div className="grid gap-8 md:grid-cols-2">
-              {[["Cargos", cargos], ["Abonos", abonos]].map(([t, ls]) => (
-                <div key={t as string}>
-                  <div className="eyebrow mb-3 flex justify-between"><span>{t as string}</span><span>MXN</span></div>
-                  <ul className="border-t border-white/[0.06]">
-                    {(ls as Detalle["lineas"]).map((l) => (
-                      <li key={l.num_linea} className="flex items-baseline justify-between gap-4 border-b border-white/[0.04] py-3">
-                        <div className="min-w-0">
-                          <div className="truncate text-[13.5px]">{l.cuenta_desc}</div>
-                          <div className="font-mono text-[10.5px] text-muted-foreground">{l.cuenta} · {GRUPO_LABEL[l.grupo_analisis] ?? l.grupo_analisis}</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="num font-mono text-[13px]">{fmt.dec2(Math.abs(l.importe_mxn))}</div>
-                          {l.moneda !== "MXN" && <div className="num font-mono text-[10.5px] text-muted-foreground">{fmt.dec2(Math.abs(l.importe_mo))} {l.moneda}</div>}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+          <Bloque titulo="Partidas." sub={<>Rezago de {doc.rezago_dias} días. Importes en MXN.</>}>
+            <div className="grid gap-5 md:grid-cols-2">
+              {[["Cargos", cargos], ["Abonos", abonos]].map(([t, ls]) => {
+                const filas = ls as Detalle["lineas"];
+                return (
+                  <div key={t as string} className="overflow-hidden rounded-4xl bg-white shadow-tile ring-1 ring-black/[0.04]">
+                    <div className="flex items-baseline justify-between px-6 pb-3 pt-6">
+                      <span className="text-[21px] font-semibold tracking-[-0.02em] text-tinta">{t as string}</span>
+                      <span className="text-[13px] text-gris">{filas.length} {filas.length === 1 ? "partida" : "partidas"}</span>
+                    </div>
+                    <ul className="divide-y divide-black/[0.06] border-t border-black/[0.06]">
+                      {filas.map((l) => (
+                        <li key={l.num_linea} className="flex items-baseline justify-between gap-4 px-6 py-3.5">
+                          <div className="min-w-0">
+                            <div className="truncate text-[15px] text-tinta">{l.cuenta_desc}</div>
+                            <div className="mt-0.5 truncate text-[13px] text-gris"><span className="font-mono">{l.cuenta}</span> · {GRUPO_LABEL[l.grupo_analisis] ?? l.grupo_analisis}</div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <div className="num text-[15px] font-medium text-tinta">{fmt.dec2(Math.abs(l.importe_mxn))}</div>
+                            {l.moneda !== "MXN" && <div className="num text-[13px] text-gris">{fmt.dec2(Math.abs(l.importe_mo))} {l.moneda}</div>}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
-            <div className="mt-4 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">Rezago {doc.rezago_dias} días</div>
           </Bloque>
         </div>
 
         {/* ── Columna de acción ──────────────────────────────────── */}
-        <aside className="space-y-12 xl:sticky xl:top-24 xl:self-start">
-          <InView>
-            <div className="eyebrow mb-4">Reglas del socio</div>
-            {violadas.length === 0 && explicadas.length === 0 && <div className="text-[13px] text-muted-foreground">No viola reglas activas.</div>}
+        <aside className="space-y-5 xl:sticky xl:top-[126px] xl:self-start">
+          <InView className="panel p-7">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h3 className="text-[21px] font-semibold tracking-[-0.02em] text-tinta">Reglas del socio</h3>
+              {violadas.length > 0 && <span className="num shrink-0 text-[15px] font-semibold text-alerta-texto">{violadas.length} {violadas.length === 1 ? "violada" : "violadas"}</span>}
+            </div>
+            {violadas.length === 0 && explicadas.length === 0 && <div className="text-[15px] text-gris">No viola reglas activas.</div>}
             <div className="space-y-2.5">
               {violadas.map((r) => (
-                <div key={r.regla_id} className="rounded-xl border border-signal/25 bg-signal/[0.05] p-4">
-                  <div className="flex items-baseline gap-2.5"><span className="font-mono text-[11px] text-signal">{r.regla_id}</span><span className="text-[13.5px]">{r.nombre}</span></div>
-                  <div className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{r.riesgo}</div>
+                <div key={r.regla_id} className="rounded-2xl bg-alerta/[0.06] p-4">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="shrink-0 rounded-full bg-alerta px-2 py-0.5 text-[12px] font-semibold text-white">{r.regla_id}</span>
+                    <span className="text-[15px] font-medium text-tinta">{r.nombre}</span>
+                  </div>
+                  <div className="mt-2 text-[13px] leading-snug text-gris">{r.riesgo}</div>
                 </div>
               ))}
               {explicadas.map((r) => (
-                <div key={r.regla_id} className="rounded-xl border border-white/[0.07] p-4">
-                  <div className="flex items-baseline gap-2.5"><span className="font-mono text-[11px] text-muted-foreground">{r.regla_id}</span><span className="text-[13px] text-muted-foreground">{r.nombre}</span></div>
-                  <div className="mt-1.5 text-[12px] text-muted-foreground/80">Explicada: {r.motivo}</div>
+                <div key={r.regla_id} className="rounded-2xl bg-gris-fondo p-4">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="shrink-0 rounded-full bg-black/[0.06] px-2 py-0.5 text-[12px] font-semibold text-gris">{r.regla_id}</span>
+                    <span className="text-[15px] text-gris">{r.nombre}</span>
+                  </div>
+                  <div className="mt-2 text-[13px] leading-snug text-gris"><span className="font-medium text-verde-texto">Explicada:</span> {r.motivo}</div>
                 </div>
               ))}
             </div>
           </InView>
 
-          <InView>
-            <div className="eyebrow mb-5 flex justify-between"><span>Evidencias del score</span><span>pts</span></div>
+          <InView className="panel p-7">
+            <div className="mb-5 flex items-baseline justify-between">
+              <h3 className="text-[21px] font-semibold tracking-[-0.02em] text-tinta">Evidencias del score</h3>
+              <span className="text-[13px] text-gris">puntos</span>
+            </div>
             <Explicacion items={doc.explicacion} />
           </InView>
 
-          <InView>
-            <div className="eyebrow mb-4">Tu veredicto</div>
+          <InView className="panel p-7">
+            <h3 className="mb-4 text-[21px] font-semibold tracking-[-0.02em] text-tinta">Tu veredicto</h3>
             <FeedbackForm docId={doc.doc_id} reglas={violadas.map((r) => ({ regla_id: r.regla_id, nombre: r.nombre }))} />
             {d.feedback.length > 0 && (
-              <ul className="mt-6 space-y-4 border-t border-white/[0.06] pt-5">
+              <ul className="mt-6 divide-y divide-black/[0.06] border-t border-black/[0.06]">
                 {d.feedback.map((f) => (
-                  <li key={f.id} className="text-[12.5px]">
-                    <div className="flex items-center justify-between gap-2"><Veredicto v={f.veredicto} /><span className="font-mono text-[10px] text-muted-foreground">{fmt.fechaHora(f.creado_en)}</span></div>
-                    <div className="mt-1.5 leading-relaxed text-foreground/85">{f.comentario}</div>
-                    <div className="mt-1 text-[11px] text-muted-foreground">{f.auditor_nombre}{f.regla_id ? ` · ${f.regla_id}` : ""}</div>
+                  <li key={f.id} className="py-4">
+                    <div className="flex items-center justify-between gap-2"><Veredicto v={f.veredicto} /><span className="text-[12px] text-gris">{fmt.fechaHora(f.creado_en)}</span></div>
+                    <div className="mt-2 text-[15px] leading-relaxed text-tinta">{f.comentario}</div>
+                    <div className="mt-1 text-[13px] text-gris">{f.auditor_nombre}{f.regla_id ? ` · ${f.regla_id}` : ""}</div>
                   </li>
                 ))}
               </ul>
             )}
           </InView>
 
-          <InView>
-            <div className="eyebrow mb-4">Cédula de auditoría</div>
+          <InView className="tile p-7">
+            <h3 className="text-[21px] font-semibold tracking-[-0.02em] text-tinta">Cédula de auditoría</h3>
+            <p className="mb-4 mt-1 text-[15px] text-gris">Lista para el expediente.</p>
             <BotonCedula docId={doc.doc_id} existentes={d.cedulas.length} />
           </InView>
         </aside>

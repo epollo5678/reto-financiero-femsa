@@ -28,29 +28,40 @@ export default async function ReglasPage({ searchParams }: { searchParams: SP })
                       filtros: det.regla.definicion.filtros ?? {}, excepciones: det.regla.definicion.excepciones ?? [] },
       }
     : NUEVA;
+  const activas = reglas.filter((r) => r.activa).length;
   return (
     <>
-      <PageHeader eyebrow="Constructor de reglas" title={<>Reglas que son <em className="text-signal-gradient">datos</em>, no código</>}>
-        <Button asChild variant="outline"><Link href="/reglas"><Plus />Nueva regla</Link></Button>
+      <PageHeader
+        eyebrow="Reglas del socio"
+        title={<>Cambia la regla.<br /><span className="text-azul-gradient">Mira el efecto.</span></>}
+        subtitle={`${activas} de ${reglas.length} reglas activas. Cada cambio se recalcula sobre todo el universo.`}
+      >
+        <Button asChild size="lg"><Link href="/reglas"><Plus />Nueva regla</Link></Button>
       </PageHeader>
-      <div className="grid gap-12 xl:grid-cols-[340px_1fr]">
-        <div className="pl-4">
+      <div className="grid items-start gap-10 xl:grid-cols-[380px_1fr]">
+        <aside className="space-y-10">
           <ListaReglas reglas={reglas} actual={editar} />
           {det?.historial && det.historial.length > 0 && (
-            <div className="mt-10">
-              <div className="eyebrow mb-3">Historial de {editar}</div>
-              <ol className="relative space-y-3 border-l border-white/[0.08] pl-5">
-                {det.historial.map((h) => (
-                  <li key={h.version} className="relative text-[12px]">
-                    <span className="absolute -left-[23.5px] top-1.5 h-2 w-2 rounded-full border border-white/30 bg-ink" />
-                    <div><span className="font-mono text-signal-soft">v{h.version}</span> · {h.accion}{h.activa ? "" : " (inactiva)"}</div>
-                    <div className="text-[11px] text-muted-foreground">{h.cambiado_por} · {fmt.fechaHora(h.cambiado_en)}</div>
+            <section className="tile p-7">
+              <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-tinta">Historial de {editar}</h2>
+              <ol className="relative mt-6 space-y-6 pl-7 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-gris-linea">
+                {det.historial.map((h, i) => (
+                  <li key={h.version} className="relative">
+                    <span className={`absolute -left-7 top-1 grid h-[15px] w-[15px] place-items-center rounded-full border-2 bg-white ${i === 0 ? "border-azul" : "border-gris-linea"}`}>
+                      {i === 0 && <span className="h-[5px] w-[5px] rounded-full bg-azul" />}
+                    </span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="num text-[15px] font-semibold text-tinta">v{h.version}</span>
+                      <span className="text-[15px] text-tinta">{h.accion}</span>
+                      {!h.activa && <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[12px] text-gris">inactiva</span>}
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-gris">{h.cambiado_por} · {fmt.fechaHora(h.cambiado_en)}</div>
                   </li>
                 ))}
               </ol>
-            </div>
+            </section>
           )}
-        </div>
+        </aside>
         <ConstructorReglas inicial={inicial} cat={cat} />
       </div>
     </>

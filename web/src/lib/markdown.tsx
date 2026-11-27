@@ -13,12 +13,18 @@ function inline(t: string, key: string) {
   );
 }
 
+/** Notas: rojo suave si hablan de riesgo; azul suave en otro caso. */
+const ROJAS = /riesgo|alerta|atenci[oó]n|excepci[oó]n|investigar|fraude/i;
+const cita = (l: string) =>
+  `mt-5 rounded-r-2xl border-l-[3px] px-5 py-3.5 text-[15px] leading-snug print:bg-transparent ${
+    ROJAS.test(l) ? "border-alerta bg-alerta/[0.05]" : "border-azul bg-azul/[0.05]"}`;
+
 export function Markdown({ texto }: { texto: string }) {
   const out: React.ReactNode[] = [];
   let lista: string[] = [];
   const flush = (k: number) => {
     if (lista.length) {
-      out.push(<ul key={`ul-${k}`} className="my-2 list-disc space-y-1 pl-5">{lista.map((x, i) => <li key={i}>{inline(x, `li-${k}-${i}`)}</li>)}</ul>);
+      out.push(<ul key={`ul-${k}`} className="my-3 list-disc space-y-1.5 pl-5 marker:text-gris-claro">{lista.map((x, i) => <li key={i}>{inline(x, `li-${k}-${i}`)}</li>)}</ul>);
       lista = [];
     }
   };
@@ -27,12 +33,12 @@ export function Markdown({ texto }: { texto: string }) {
     if (l.startsWith("- ")) { lista.push(l.slice(2)); return; }
     flush(k);
     if (!l.trim()) return;
-    if (l.startsWith("# ")) out.push(<h1 key={k} className="mb-3 text-xl font-semibold tracking-tight">{inline(l.slice(2), `h1-${k}`)}</h1>);
-    else if (l.startsWith("## ")) out.push(<h2 key={k} className="mb-2 mt-8 border-b border-[#d9d4c7] pb-1.5 text-[15px] font-semibold">{inline(l.slice(3), `h2-${k}`)}</h2>);
-    else if (l.startsWith("> ")) out.push(<div key={k} className="mt-4 border-l-2 border-[#ff5a36] bg-[#ff5a36]/[0.06] px-4 py-3 text-[13px]">{inline(l.slice(2), `q-${k}`)}</div>);
-    else if (l === "---") out.push(<hr key={k} className="my-6 border-[#d9d4c7]" />);
-    else out.push(<p key={k} className="my-1.5 leading-relaxed">{inline(l, `p-${k}`)}</p>);
+    if (l.startsWith("# ")) out.push(<h1 key={k} className="mb-4 text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] text-tinta md:text-[40px]">{inline(l.slice(2), `h1-${k}`)}</h1>);
+    else if (l.startsWith("## ")) out.push(<h2 key={k} className="mb-3 mt-10 border-b border-black/[0.08] pb-2.5 text-[21px] font-semibold tracking-[-0.02em] text-tinta">{inline(l.slice(3), `h2-${k}`)}</h2>);
+    else if (l.startsWith("> ")) out.push(<div key={k} className={cita(l)}>{inline(l.slice(2), `q-${k}`)}</div>);
+    else if (l === "---") out.push(<hr key={k} className="my-8 border-black/[0.08]" />);
+    else out.push(<p key={k} className="my-2 leading-[1.6]">{inline(l, `p-${k}`)}</p>);
   });
   flush(-1);
-  return <div className="text-[14.5px] leading-relaxed">{out}</div>;
+  return <div className="text-[16px] leading-[1.6] text-tinta [&_strong]:font-semibold">{out}</div>;
 }

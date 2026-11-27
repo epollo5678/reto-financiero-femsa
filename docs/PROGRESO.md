@@ -194,3 +194,11 @@ claramente que falta la configuración (no simula una respuesta).
   constructor de reglas con vista previa gigante, mapa de usuarios (distancia a pares vs score), laboratorio con mapa de
   calor y barras de esfuerzo, cédula como hoja de papel.
 - Mismas funciones SQL y mismos datos: solo cambió la capa visual. `next build` y `next lint` sin errores.
+
+### Versión clara estilo Apple (reemplaza al tema oscuro)
+
+- Fondo blanco, tipografía Inter (legible, cercana a SF Pro), navegación superior translúcida y barra de alcance como la
+  sub-navegación de apple.com. Azul #0071e3 para acciones, rojo #ff3b30 solo para lo que pide atención.
+- Guía de diseño en `web/DISENO.md`. Las pantallas se rediseñaron en paralelo (portada con esfera de documentos, grafo 3D
+  con esferas de estudio, bandeja tipo lista iOS, expediente de documento, reglas con interruptores iOS y vista previa
+  gigante, mapa de usuarios, laboratorio, cédula como hoja). `next build` y `next lint` sin errores.

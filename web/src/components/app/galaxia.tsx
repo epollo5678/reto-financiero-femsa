@@ -2,42 +2,54 @@
 
 /**
  * "El universo": cada punto es un documento contable real del alcance filtrado.
- * Cada brazo de la galaxia es una sociedad (el número de puntos por brazo es su número de documentos);
- * en rojo los de prioridad alta, en ámbar el resto de los que están en excepción, y el resto tenue en el color de su país.
- * La posición dentro del brazo es decorativa; los conteos no.
+ * Los puntos forman una esfera dividida en gajos: cada gajo es una sociedad y su ancho es proporcional
+ * a su número de documentos. En rojo los de prioridad alta, en ámbar el resto de las excepciones;
+ * los demás, puntos finos de tinta. La posición dentro del gajo es decorativa; los conteos no.
+ * Pensada para fondo blanco: mezcla normal (no aditiva), puntos nítidos con borde antialias.
  */
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { COLOR_PAIS } from "@/lib/utils";
 
 export interface Brazo { sociedad: string; pais: string; docs: number; docs_excepcion: number; docs_alta: number }
+
+const R = 150;
+const DIST = 620;
 
 const VERT = /* glsl */ `
   attribute float aSize;
   attribute vec3 aColor;
-  attribute float aPulse;
+  attribute float aTipo;
   uniform float uTime;
   uniform float uPixel;
+  uniform float uAnim;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vSize;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    float pulse = aPulse > 0.5 ? 0.75 + 0.45 * sin(uTime * 2.2 + position.x * 0.05 + position.z * 0.05) : 1.0;
-    gl_PointSize = aSize * pulse * uPixel * (320.0 / -mv.z);
+    // 0 = cara frontal, 1 = cara trasera (la esfera se lee en volumen)
+    float depth = clamp((-mv.z - (${DIST.toFixed(1)} - ${R.toFixed(1)})) / ${(2 * R).toFixed(1)}, 0.0, 1.0);
+    float pulse = aTipo > 1.5 ? 1.0 + uAnim * 0.18 * sin(uTime * 2.0 + position.x * 0.07 + position.y * 0.05) : 1.0;
+    float s = aSize * pulse * uPixel * (${DIST.toFixed(1)} / -mv.z);
+    gl_PointSize = max(s, 1.0);
     gl_Position = projectionMatrix * mv;
     vColor = aColor;
-    vAlpha = aPulse > 0.5 ? 1.0 : 0.55;
+    vSize = gl_PointSize;
+    float front = aTipo > 0.5 ? 1.0 : 0.62;
+    float back = aTipo > 0.5 ? 0.22 : 0.07;
+    vAlpha = mix(front, back, smoothstep(0.15, 0.85, depth));
   }
 `;
 const FRAG = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vSize;
   void main() {
-    vec2 c = gl_PointCoord - 0.5;
-    float d = length(c);
-    if (d > 0.5) discard;
-    float a = smoothstep(0.5, 0.0, d);
-    gl_FragColor = vec4(vColor, a * a * vAlpha);
+    float d = length(gl_PointCoord - 0.5);
+    float aa = 1.0 / max(vSize, 1.0);
+    float a = 1.0 - smoothstep(0.5 - aa, 0.5, d);
+    if (a <= 0.0) discard;
+    gl_FragColor = vec4(vColor, a * vAlpha);
   }
 `;
 
@@ -52,109 +64,141 @@ export function Galaxia({ brazos, className }: { brazos: Brazo[]; className?: st
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const w = el.clientWidth, h = el.clientHeight;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let w = el.clientWidth, h = el.clientHeight;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0xffffff, 0);
     renderer.setSize(w, h);
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, w / h, 1, 3000);
-    camera.position.set(0, 330, 470);
+    const camera = new THREE.PerspectiveCamera(34, w / h, 1, 3000);
+    camera.position.set(0, 0, DIST);
     camera.lookAt(0, 0, 0);
-    // El texto vive a la izquierda: la galaxia se encuadra a la derecha
-    const encuadre = (W: number, H: number) => camera.setViewOffset(W, H, W > 900 ? -W * 0.2 : 0, -H * 0.03, W, H);
-    encuadre(w, h);
+    // Si el lienzo es bajo, la esfera se ajusta para no cortarse
+    const encuadre = () => {
+      const visible = 2 * DIST * Math.tan(THREE.MathUtils.degToRad(17));
+      camera.zoom = Math.min(1, (visible * camera.aspect) / (R * 2.9));
+      camera.updateProjectionMatrix();
+    };
+    encuadre();
 
+    // ── Puntos: normales primero, luego excepciones y al final prioridad alta (se pintan encima) ──
     const total = brazos.reduce((s, b) => s + b.docs, 0);
     const pos = new Float32Array(total * 3);
     const col = new Float32Array(total * 3);
     const size = new Float32Array(total);
-    const pulse = new Float32Array(total);
+    const tipo = new Float32Array(total);
     const r = rnd(42);
     const gauss = () => { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-    const signal = new THREE.Color("#ff5a36"), ember = new THREE.Color("#f2b544");
-    let i = 0;
-    brazos.forEach((b, k) => {
-      const base = new THREE.Color(COLOR_PAIS[b.pais] ?? "#8b8a85").lerp(new THREE.Color("#ece9e2"), 0.25);
-      const ang0 = (k / brazos.length) * Math.PI * 2;
-      // Los documentos en excepción se reparten al azar dentro del brazo de su sociedad
+    const tinta = new THREE.Color("#1d1d1f"), alerta = new THREE.Color("#ff3b30"), ambar = new THREE.Color("#ff9f0a");
+    const GAP = brazos.length > 1 ? 0.07 : 0;
+    const util = Math.PI * 2 - GAP * brazos.length;
+    type P = { x: number; y: number; z: number; t: number };
+    const capas: P[][] = [[], [], []];
+    let phi = 0;
+    brazos.forEach((b) => {
+      const ancho = total ? (b.docs / total) * util : 0;
       const alta = b.docs_alta, exc = Math.max(0, b.docs_excepcion - b.docs_alta);
-      for (let j = 0; j < b.docs; j++, i++) {
-        const t = Math.pow(r(), 0.55);
-        const rad = 18 + t * 300;
-        const spread = (1 - t * 0.6) * 15;
-        const a = ang0 + t * 3.4 + gauss() * 0.11;
-        pos[i * 3] = Math.cos(a) * rad + gauss() * spread;
-        pos[i * 3 + 1] = gauss() * (14 * (1 - t) + 3);
-        pos[i * 3 + 2] = Math.sin(a) * rad + gauss() * spread;
-        const tipo = j < alta ? 2 : j < alta + exc ? 1 : 0;
-        const c = tipo === 2 ? signal : tipo === 1 ? ember : base;
-        const dim = tipo ? 1 : 0.55 + 0.4 * (1 - t);
-        col[i * 3] = c.r * dim; col[i * 3 + 1] = c.g * dim; col[i * 3 + 2] = c.b * dim;
-        size[i] = tipo === 2 ? 8 : tipo === 1 ? 5 : 1.8 + r() * 1.6;
-        pulse[i] = tipo === 2 ? 1 : 0;
+      for (let j = 0; j < b.docs; j++) {
+        const t = j < alta ? 2 : j < alta + exc ? 1 : 0;
+        const lon = phi + r() * ancho;
+        const y = r() * 2 - 1; // uniforme sobre la esfera
+        const rr = Math.sqrt(1 - y * y);
+        const rad = R + gauss() * (t ? 2.2 : 1.4);
+        capas[t].push({ x: Math.cos(lon) * rr * rad, y: y * rad, z: Math.sin(lon) * rr * rad, t });
       }
+      phi += ancho + GAP;
     });
+    let i = 0;
+    for (const capa of capas) {
+      for (const p of capa) {
+        pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
+        const c = p.t === 2 ? alerta : p.t === 1 ? ambar : tinta;
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        size[i] = p.t === 2 ? 3.6 : p.t === 1 ? 2.6 : 1.25 + r() * 0.45;
+        tipo[i] = p.t;
+        i++;
+      }
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
     geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
-    geo.setAttribute("aPulse", new THREE.BufferAttribute(pulse, 1));
+    geo.setAttribute("aTipo", new THREE.BufferAttribute(tipo, 1));
     const mat = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uPixel: { value: renderer.getPixelRatio() } },
+      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false,
+      blending: THREE.NormalBlending,
+      uniforms: { uTime: { value: 0 }, uPixel: { value: renderer.getPixelRatio() }, uAnim: { value: reduce ? 0 : 1 } },
     });
-    const pts = new THREE.Points(geo, mat);
-    scene.add(pts);
+    const esfera = new THREE.Points(geo, mat);
 
-    // Núcleo
-    const core = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: (() => {
-        const c = document.createElement("canvas"); c.width = c.height = 128;
-        const g = c.getContext("2d")!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-        gr.addColorStop(0, "rgba(255,220,200,0.35)"); gr.addColorStop(0.3, "rgba(255,120,80,0.08)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
-      })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    }));
-    core.scale.set(260, 260, 1);
-    scene.add(core);
+    // Órbita fina alrededor del ecuador (decorativa, como un render de producto)
+    const orbitaGeo = new THREE.BufferGeometry().setFromPoints(
+      Array.from({ length: 257 }, (_, k) => {
+        const a = (k / 256) * Math.PI * 2;
+        return new THREE.Vector3(Math.cos(a) * R * 1.32, 0, Math.sin(a) * R * 1.32);
+      }),
+    );
+    const orbitaMat = new THREE.LineBasicMaterial({ color: 0x1d1d1f, transparent: true, opacity: 0.12, depthWrite: false });
+    const orbita = new THREE.Line(orbitaGeo, orbitaMat);
 
+    const grupo = new THREE.Group();
+    grupo.add(esfera, orbita);
+    grupo.rotation.x = 0.38;
+    grupo.rotation.z = -0.12;
+    scene.add(grupo);
+
+    // ── Interacción: parallax suave con el puntero ──
     const mouse = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
     const onMove = (e: PointerEvent) => {
-      const b = el.getBoundingClientRect();
-      mouse.x = (e.clientX - b.left) / b.width - 0.5;
-      mouse.y = (e.clientY - b.top) / b.height - 0.5;
+      mouse.x = e.clientX / window.innerWidth - 0.5;
+      mouse.y = e.clientY / window.innerHeight - 0.5;
     };
-    window.addEventListener("pointermove", onMove);
+    if (!reduce) window.addEventListener("pointermove", onMove);
+
+    const render = () => renderer.render(scene, camera);
     const onResize = () => {
-      const W = el.clientWidth, H = el.clientHeight;
-      renderer.setSize(W, H); camera.aspect = W / H; encuadre(W, H); camera.updateProjectionMatrix();
+      w = el.clientWidth; h = el.clientHeight;
+      renderer.setSize(w, h); camera.aspect = w / h; encuadre();
+      if (reduce) render();
     };
     window.addEventListener("resize", onResize);
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Solo se anima mientras está en pantalla
+    let visible = true;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    io.observe(el);
+
     const clock = new THREE.Clock();
     let raf = 0;
     const loop = () => {
+      raf = requestAnimationFrame(loop);
+      if (!visible) return;
       const t = clock.getElapsedTime();
       mat.uniforms.uTime.value = t;
-      if (!reduce) pts.rotation.y = t * 0.035;
-      cur.x += (mouse.x - cur.x) * 0.04; cur.y += (mouse.y - cur.y) * 0.04;
-      camera.position.x = cur.x * 120;
-      camera.position.y = 330 - cur.y * 90;
+      cur.x += (mouse.x - cur.x) * 0.035; cur.y += (mouse.y - cur.y) * 0.035;
+      esfera.rotation.y = t * 0.06 + cur.x * 0.5;
+      grupo.rotation.x = 0.38 + cur.y * 0.22;
+      camera.position.x = cur.x * 40;
+      camera.position.y = -cur.y * 30;
       camera.lookAt(0, 0, 0);
-      renderer.render(scene, camera);
-      raf = requestAnimationFrame(loop);
+      render();
     };
-    loop();
+    if (reduce) {
+      esfera.rotation.y = 0.6;
+      render();
+    } else loop();
+
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", onResize);
-      geo.dispose(); mat.dispose(); renderer.dispose();
+      geo.dispose(); mat.dispose(); orbitaGeo.dispose(); orbitaMat.dispose(); renderer.dispose();
       el.removeChild(renderer.domElement);
     };
   }, [brazos]);
 
-  return <div ref={ref} className={className} aria-label="Cada punto es un documento; en rojo los de prioridad alta" role="img" />;
+  return <div ref={ref} className={className} aria-label="Cada punto es un documento; cada gajo, una sociedad; en rojo los de prioridad alta" role="img" />;
 }

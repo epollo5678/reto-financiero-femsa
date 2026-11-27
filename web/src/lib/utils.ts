@@ -37,14 +37,14 @@ export const fmt = {
 
 export const MESES = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-/** Paleta categórica para fondo oscuro (orden fijo, nunca ciclada). Misma secuencia de tonos que pipeline/viz.py,
- *  aclarada para leerse sobre tinta. El rojo de señal (#ff5a36) se reserva para lo que pide atención. */
-export const CATEGORICA = ["#6aa8f7", "#f2895a", "#4fd1a0", "#f2c14e", "#e98bb8", "#8fd16a", "#9b8cf2", "#7fd6e8"];
-export const COLOR_PAIS: Record<string, string> = { México: CATEGORICA[0], Colombia: CATEGORICA[1], Guatemala: CATEGORICA[2] };
-export const ESTADO = { bueno: "#5fe0a8", alerta: "#f2b544", serio: "#f2895a", critico: "#ff5a36" };
-export const NEUTRO = "#3a3c44";
+/** Paleta categórica estilo Apple para fondo blanco (orden fijo, nunca ciclada).
+ *  El rojo de alerta (#ff3b30) se reserva para lo que pide atención. */
+export const CATEGORICA = ["#0071e3", "#ff9f0a", "#34c759", "#bf5af2", "#ff2d55", "#30b0c7", "#5856d6", "#a2845e"];
+export const COLOR_PAIS: Record<string, string> = { México: "#0071e3", Colombia: "#bf5af2", Guatemala: "#30b0c7" };
+export const ESTADO = { bueno: "#34c759", alerta: "#ff9f0a", serio: "#ff6a00", critico: "#ff3b30" };
+export const NEUTRO = "#d2d2d7";
 export const colorPais = (p: string) => COLOR_PAIS[p] ?? NEUTRO;
-export const TINTA = { texto: "#ece9e2", suave: "#8b8a85", linea: "#1d1e24", fondo: "#08090b" };
+export const TINTA = { texto: "#1d1d1f", suave: "#6e6e73", linea: "#d2d2d7", fondo: "#ffffff" };
 
 export const GRUPO_LABEL: Record<string, string> = {
   EFECTIVO: "Efectivo", INGRESOS: "Ingresos", GASTOS: "Gastos", COSTO: "Costo", CLIENTES: "Clientes",

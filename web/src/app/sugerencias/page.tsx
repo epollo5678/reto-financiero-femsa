@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { rpc } from "@/lib/db";
 import { str, type SP } from "@/lib/filtros";
-import { cn } from "@/lib/utils";
+import { cn, fmt } from "@/lib/utils";
 import { PageHeader } from "@/components/app/shell";
 import { Empty } from "@/components/app/common";
 import { SugerenciaCard, type Sugerencia } from "@/components/app/sugerencia-card";
@@ -11,18 +11,25 @@ const ESTADOS = [["pendiente", "Pendientes"], ["aceptada", "Aceptadas"], ["recha
 export default async function SugerenciasPage({ searchParams }: { searchParams: SP }) {
   const estado = str(searchParams.estado) ?? "pendiente";
   const sug = await rpc<Sugerencia[]>("app_sugerencias", { p_estado: estado });
+  const docs = sug.reduce((s, x) => s + (x.evidencia?.soporte_docs ?? 0), 0);
   return (
     <>
-      <PageHeader eyebrow="Reglas sugeridas" title={<>El grafo <em className="text-signal-gradient">propone</em>.<br />Tú decides.</>}>
-        <div className="flex h-9 items-center rounded-full border border-white/[0.07] bg-white/[0.02] p-1">
+      <PageHeader
+        centrado
+        eyebrow="Reglas sugeridas"
+        title={<>El grafo <span className="text-azul-gradient">propone</span>.<br />Tú decides.</>}
+        subtitle={sug.length > 0 ? `${fmt.int(sug.length)} ${sug.length === 1 ? "sugerencia" : "sugerencias"} · ${fmt.int(docs)} documentos de soporte.` : undefined}
+      >
+        <nav className="mx-auto mt-2 inline-flex rounded-full bg-black/[0.05] p-1" aria-label="Estado">
           {ESTADOS.map(([v, t]) => (
-            <Link key={v} href={`/sugerencias?estado=${v}`}
-                  className={cn("h-7 rounded-full px-3.5 text-[12.5px] leading-7 transition", estado === v ? "bg-bone text-ink" : "text-muted-foreground hover:text-foreground")}>{t}</Link>
+            <Link key={v} href={`/sugerencias?estado=${v}`} aria-current={estado === v ? "page" : undefined}
+                  className={cn("rounded-full px-5 py-2 text-[14px] font-medium transition-all",
+                    estado === v ? "bg-white text-tinta shadow-sm" : "text-gris hover:text-tinta")}>{t}</Link>
           ))}
-        </div>
+        </nav>
       </PageHeader>
       {sug.length === 0 ? <Empty>Nada en este estado.</Empty> : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
           {sug.map((s, i) => <SugerenciaCard key={s.id} s={s} i={i} />)}
         </div>
       )}
