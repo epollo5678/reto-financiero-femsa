@@ -164,3 +164,11 @@ feedback, aceptar/rechazar sugerencias) se probaron dentro de una transacción c
 
 **Pendiente**: agregar `GEMINI_API_KEY` en `web/.env.local` y probar una cédula real. Sin la llave, el botón muestra
 claramente que falta la configuración (no simula una respuesta).
+
+## Fase 8 · Databricks — ✅ completa (26-nov-2026)
+
+- `databricks/ledgergraph_pipeline.py` (formato fuente de Databricks) y `.ipynb`: notebook autocontenido (sin Supabase
+  ni internet) con ingesta, limpieza, calidad, reglas variables en la tabla Delta `lg_reglas`, grafo, score LedgerGraph
+  y salidas Delta + CSV. Guía paso a paso en [DATABRICKS.md](DATABRICKS.md).
+- **Validado localmente** (corre en ~1 min): scores idénticos al pipeline para los 84,893 documentos, mismas
+  prioridades (850 / 3,396 / 80,647), mismas reglas (R1=116 … R9=10) y 856 documentos en la bandeja, igual que la app.
