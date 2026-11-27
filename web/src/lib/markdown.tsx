@@ -28,11 +28,11 @@ export function Markdown({ texto }: { texto: string }) {
     flush(k);
     if (!l.trim()) return;
     if (l.startsWith("# ")) out.push(<h1 key={k} className="mb-3 text-xl font-semibold tracking-tight">{inline(l.slice(2), `h1-${k}`)}</h1>);
-    else if (l.startsWith("## ")) out.push(<h2 key={k} className="mb-1.5 mt-5 border-b pb-1 text-[15px] font-semibold">{inline(l.slice(3), `h2-${k}`)}</h2>);
-    else if (l.startsWith("> ")) out.push(<div key={k} className="mt-3 rounded-md border-l-4 border-primary bg-accent px-3 py-2 text-[13px]">{inline(l.slice(2), `q-${k}`)}</div>);
-    else if (l === "---") out.push(<hr key={k} className="my-4" />);
+    else if (l.startsWith("## ")) out.push(<h2 key={k} className="mb-2 mt-8 border-b border-[#d9d4c7] pb-1.5 text-[15px] font-semibold">{inline(l.slice(3), `h2-${k}`)}</h2>);
+    else if (l.startsWith("> ")) out.push(<div key={k} className="mt-4 border-l-2 border-[#ff5a36] bg-[#ff5a36]/[0.06] px-4 py-3 text-[13px]">{inline(l.slice(2), `q-${k}`)}</div>);
+    else if (l === "---") out.push(<hr key={k} className="my-6 border-[#d9d4c7]" />);
     else out.push(<p key={k} className="my-1.5 leading-relaxed">{inline(l, `p-${k}`)}</p>);
   });
   flush(-1);
-  return <div className="text-[14px]">{out}</div>;
+  return <div className="text-[14.5px] leading-relaxed">{out}</div>;
 }

@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { rpc } from "@/lib/db";
 import { str, type SP } from "@/lib/filtros";
 import { fmt } from "@/lib/utils";
-import { Button, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { PageHeader } from "@/components/app/shell";
 import { ListaReglas, type ReglaFila } from "@/components/app/lista-reglas";
 import { ConstructorReglas, type Catalogos, type ReglaEdit } from "@/components/app/constructor-reglas";
@@ -30,29 +30,25 @@ export default async function ReglasPage({ searchParams }: { searchParams: SP })
     : NUEVA;
   return (
     <>
-      <PageHeader
-        title="Constructor de reglas"
-        subtitle="Las reglas del socio y las que agregue Auditoría viven como datos en Supabase. Al guardar, la base de datos versiona la regla y recalcula sus excepciones en menos de un segundo."
-      >
-        <Button asChild><Link href="/reglas"><Plus />Nueva regla</Link></Button>
+      <PageHeader eyebrow="Constructor de reglas" title={<>Reglas que son <em className="text-signal-gradient">datos</em>, no código</>}>
+        <Button asChild variant="outline"><Link href="/reglas"><Plus />Nueva regla</Link></Button>
       </PageHeader>
-      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
-        <div>
+      <div className="grid gap-12 xl:grid-cols-[340px_1fr]">
+        <div className="pl-4">
           <ListaReglas reglas={reglas} actual={editar} />
           {det?.historial && det.historial.length > 0 && (
-            <Card className="mt-3">
-              <CardHeader className="pb-2"><CardTitle className="text-[13px]">Historial de {editar}</CardTitle></CardHeader>
-              <CardContent>
-                <ul className="space-y-1 text-[12px]">
-                  {det.historial.map((h) => (
-                    <li key={h.version} className="flex justify-between gap-2 border-b py-1">
-                      <span>v{h.version} · {h.accion}{h.activa ? "" : " (inactiva)"}</span>
-                      <span className="text-muted-foreground">{h.cambiado_por} · {fmt.fechaHora(h.cambiado_en)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            <div className="mt-10">
+              <div className="eyebrow mb-3">Historial de {editar}</div>
+              <ol className="relative space-y-3 border-l border-white/[0.08] pl-5">
+                {det.historial.map((h) => (
+                  <li key={h.version} className="relative text-[12px]">
+                    <span className="absolute -left-[23.5px] top-1.5 h-2 w-2 rounded-full border border-white/30 bg-ink" />
+                    <div><span className="font-mono text-signal-soft">v{h.version}</span> · {h.accion}{h.activa ? "" : " (inactiva)"}</div>
+                    <div className="text-[11px] text-muted-foreground">{h.cambiado_por} · {fmt.fechaHora(h.cambiado_en)}</div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           )}
         </div>
         <ConstructorReglas inicial={inicial} cat={cat} />

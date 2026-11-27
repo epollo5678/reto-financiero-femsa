@@ -181,3 +181,16 @@ claramente que falta la configuración (no simula una respuesta).
 ### Pendientes que dependen de terceros
 - Probar el copiloto con `GEMINI_API_KEY`; `SUPABASE_SERVICE_ROLE_KEY` para el despliegue en Vercel.
 - Balanzas contables y movimientos de FAR / inversiones en proceso (socio).
+
+## Rediseño visual (rama `ui-artista`)
+
+- Dirección "observatorio": fondo tinta con grano, tipografía editorial (Instrument Serif para cifras y títulos, Geist Mono
+  para etiquetas) y un solo color de señal (#ff5a36) para lo que pide atención.
+- **Portada:** galaxia WebGL con los 84,893 documentos reales (un punto por documento, un brazo por sociedad; rojo =
+  prioridad alta, ámbar = resto de excepciones). Cifras que cuentan al aparecer.
+- **Grafo 3D** (three.js + react-force-graph-3d): cada ciclo contable es una constelación; brillo (bloom), partículas en
+  las aristas raras, cámara que vuela a la cuenta o relación elegida, lista de relaciones raras clicable.
+- Bandeja, expediente de documento (anillo de percentil, explicación numerada, subgrafo animado, partidas en cargos/abonos),
+  constructor de reglas con vista previa gigante, mapa de usuarios (distancia a pares vs score), laboratorio con mapa de
+  calor y barras de esfuerzo, cédula como hoja de papel.
+- Mismas funciones SQL y mismos datos: solo cambió la capa visual. `next build` y `next lint` sin errores.

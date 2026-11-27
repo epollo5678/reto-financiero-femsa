@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Instrument_Serif } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { rpc } from "@/lib/db";
@@ -11,9 +12,10 @@ export const dynamic = "force-dynamic";
 
 const geistSans = localFont({ src: "./fonts/GeistVF.woff", variable: "--font-geist-sans", weight: "100 900" });
 const geistMono = localFont({ src: "./fonts/GeistMonoVF.woff", variable: "--font-geist-mono", weight: "100 900" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif" });
 
 export const metadata: Metadata = {
-  title: "LedgerGraph · Auditoría de registros de diario",
+  title: "LedgerGraph",
   description: "Revisión del 100% de los registros de diario con reglas variables y un grafo contable explicable.",
 };
 
@@ -24,18 +26,18 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   ]);
   return (
     <html lang="es">
-      <body className={`${geistSans.variable} ${geistMono.variable} font-sans`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} font-sans`}>
         <TooltipProvider>
           <Suspense>
             <Sidebar pendientes={sug.length} />
           </Suspense>
-          <div className="pl-60 print:pl-0">
-            <header className="sticky top-0 z-20 border-b bg-background/85 px-8 py-3 backdrop-blur print:hidden">
+          <div className="pl-[76px] print:pl-0">
+            <header className="sticky top-0 z-30 border-b border-white/[0.05] bg-[#08090b]/70 px-10 py-3.5 backdrop-blur-xl print:hidden">
               <Suspense>
                 <Filtros cat={cat} auditor={auditorActual()} />
               </Suspense>
             </header>
-            <main className="px-8 py-6 print:p-0">{children}</main>
+            <main className="mx-auto max-w-[1480px] px-10 pb-24 pt-12 print:p-0">{children}</main>
           </div>
         </TooltipProvider>
       </body>

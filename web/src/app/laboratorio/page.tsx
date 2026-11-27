@@ -1,9 +1,8 @@
 import { rpc } from "@/lib/db";
 import { fmt } from "@/lib/utils";
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TBody, TD, TH, THead, TR } from "@/components/ui";
 import { PageHeader } from "@/components/app/shell";
-import { Kpi } from "@/components/app/common";
 import { PrAucBarras } from "@/components/app/charts";
+import { Bar, InView, Num } from "@/components/app/motion";
 
 interface Modelo {
   metodo: string; nombre: string; pr_auc: number; pr_auc_sd: number; p_at_50: number; p_at_100: number; p_at_500: number;
@@ -23,14 +22,28 @@ interface Lab {
 }
 
 const TIPOS: Record<string, string> = {
-  combinacion_prohibida: "Combinación prohibida", usuario_fuera_de_area: "Usuario fuera de su área", manual_fin_de_semana: "Manual en fin de semana",
-  usuario_baja: "Usuario de baja", monto_redondo_atipico: "Monto redondo atípico", rezago_extremo: "Rezago extremo", combinacion_nunca_vista: "Combinación nunca vista",
+  combinacion_prohibida: "Combinación prohibida", usuario_fuera_de_area: "Fuera de su área", manual_fin_de_semana: "Manual fin de semana",
+  usuario_baja: "Usuario de baja", monto_redondo_atipico: "Monto redondo", rezago_extremo: "Rezago extremo", combinacion_nunca_vista: "Nunca vista",
 };
 
-function celda(v: number) {
+const UNIVERSO = 84893;
+
+function Titulo({ n, t }: { n: string; t: string }) {
+  return <div className="mb-8 flex items-baseline gap-4"><span className="font-mono text-[11px] text-signal">{n}</span><h2 className="display text-[30px] leading-none">{t}</h2></div>;
+}
+
+/** Celda del mapa de calor: rampa de tinta a rojo de señal. */
+function Celda({ v }: { v: number }) {
   const a = Math.max(0, Math.min(1, v));
-  const bg = `rgba(28, 92, 171, ${0.08 + 0.85 * a})`;
-  return <td className="num border border-white px-2 py-1.5 text-center text-[12px]" style={{ background: bg, color: a > 0.55 ? "white" : "#1f2937" }}>{fmt.dec2(v)}</td>;
+  return (
+    <td className="p-[3px]">
+      <div className="num grid h-10 place-items-center rounded-md font-mono text-[11px]"
+           style={{ background: `rgba(255,90,54,${0.04 + 0.86 * a * a})`, color: a > 0.55 ? "#fff" : a > 0.2 ? "#ffb39f" : "#5c5b57",
+                    boxShadow: a > 0.8 ? "0 0 18px rgba(255,90,54,0.35)" : "none" }}>
+        {fmt.dec2(v)}
+      </div>
+    </td>
+  );
 }
 
 export default async function LaboratorioPage() {
@@ -40,129 +53,193 @@ export default async function LaboratorioPage() {
   const reglas = ms.find((m) => m.metodo === "reglas_ajustadas")!;
   const ae = ms.find((m) => m.metodo === "autoencoder");
   const f3 = lab.fase3;
+  const nSemillas = (f3?.meta.semillas_ajuste.length ?? 5) + (f3?.meta.semillas_reporte.length ?? 10);
+  const esfuerzo = [
+    { t: "LedgerGraph", v: el.docs_para_90 ?? 0, c: "#ff5a36" },
+    { t: "Reglas del socio", v: reglas.docs_para_90 ?? 0, c: "#5fe0a8" },
+    { t: "Muestreo aleatorio", v: Math.round(UNIVERSO * 0.9), c: "#3a3c44" },
+  ];
   return (
     <>
-      <PageHeader
-        title="Laboratorio de modelos"
-        subtitle={`Probamos ${ms.length} métodos para ordenar los documentos del más al menos sospechoso. Verdad de referencia: ${f3?.meta.tipos.length ?? 7} tipos de anomalía inyectados × ${f3?.meta.n_por_tipo ?? 30} documentos, en ${(f3?.meta.semillas_ajuste.length ?? 5) + (f3?.meta.semillas_reporte.length ?? 10)} copias del universo (semillas 0–4 para ajustar, 5–14 solo para reportar), más los casos sospechosos conocidos.`}
-      />
-      <div className="grid gap-4 md:grid-cols-4">
-        <Kpi label="Método elegido" value={el.nombre.replace(" (pesos ajustados)", "")} tone="primary" sub="Mayor PR-AUC con explicabilidad 5/5" />
-        <Kpi label="PR-AUC (10 semillas)" value={`${fmt.dec2(el.pr_auc)} ± ${fmt.dec2(el.pr_auc_sd)}`} sub={<>Reglas del socio: {fmt.dec2(reglas.pr_auc)} ({fmt.dec1(el.pr_auc / reglas.pr_auc)}× mejor)</>} />
-        <Kpi label="Para capturar el 90%" value={`${fmt.int(el.docs_para_90)} docs`} sub={<>Reglas: {fmt.int(reglas.docs_para_90)} · muestreo: ~90% del universo</>} />
-        <Kpi label="Casos dados en top 500" value={fmt.pct(100 * (el.casos_conocidos?.dados?.["R@500"] ?? 0), 0)} sub="FTREJO, SAP_SOPORTE, RMORALESC (universo real)" />
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>PR-AUC por método</CardTitle>
-            <CardDescription>Área bajo la curva precisión–recall (media de 10 semillas de reporte). Azul = elegido, verde = reglas del socio.</CardDescription>
-          </CardHeader>
-          <CardContent><PrAucBarras data={ms.map((m) => ({ nombre: m.nombre, pr_auc: m.pr_auc, pr_auc_sd: m.pr_auc_sd, elegido: m.elegido, explicabilidad: m.explicabilidad }))} /></CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>¿Por qué LedgerGraph?</CardTitle>
-            <CardDescription>Elegimos un método explicable aunque una caja negra estuviera cerca.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-[13.5px] leading-relaxed">
-            <p><b>Qué es:</b> suma la <i>sorpresa</i> (en bits) de cada evidencia: si viola una regla del socio, qué tan rara es la combinación de cuentas en el grafo, si es rara para ese usuario, si el usuario estaba de baja, si el monto es atípico o redondo, el rezago, etc. Cada documento se explica con esos puntos.</p>
-            <p><b>Resultado:</b> PR-AUC {fmt.dec2(el.pr_auc)} vs {fmt.dec2(reglas.pr_auc)} de las reglas solas. Con {fmt.int(el.docs_para_90)} documentos revisados ({fmt.pct((100 * (el.docs_para_90 ?? 0)) / 84893, 1)} del universo) se captura el 90% de las anomalías inyectadas.</p>
-            {ae && <p><b>Límite honesto:</b> casi no detecta un asiento típico capturado por un usuario de otra área (recall@500 {fmt.dec2(el.recall_por_tipo.usuario_fuera_de_area ?? 0)}); el autoencoder sí ({fmt.dec2(ae.recall_por_tipo.usuario_fuera_de_area ?? 0)}), por eso se muestra como <i>segunda opinión</i> en la bandeja.</p>}
-            <p><b>Diseño:</b> ninguna evidencia se puede apagar (peso mínimo 0.5): las reglas del socio siempre cuentan.</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="mt-4">
-        <CardHeader><CardTitle>Tabla de clasificación</CardTitle><CardDescription>Semillas de reporte (5–14). P@k = precisión en los k primeros; R@k = fracción de anomalías encontradas en los k primeros.</CardDescription></CardHeader>
-        <CardContent className="px-0">
-          <Table>
-            <THead><TR><TH>Método</TH><TH className="text-right">PR-AUC</TH><TH className="text-right">ROC-AUC</TH><TH className="text-right">P@50</TH><TH className="text-right">P@100</TH><TH className="text-right">P@500</TH><TH className="text-right">R@500</TH><TH className="text-right">Docs para 90%</TH><TH className="text-right">Seg.</TH><TH>Explicabilidad</TH></TR></THead>
-            <TBody>
-              {ms.map((m) => (
-                <TR key={m.metodo} className={m.elegido ? "bg-accent/60" : ""}>
-                  <TD className="font-medium">{m.nombre} {m.elegido && <Badge className="ml-1">Elegido</Badge>}</TD>
-                  <TD className="num text-right">{fmt.dec2(m.pr_auc)} <span className="text-muted-foreground">± {fmt.dec2(m.pr_auc_sd)}</span></TD>
-                  <TD className="num text-right">{fmt.dec2(m.roc_auc)}</TD>
-                  <TD className="num text-right">{fmt.dec2(m.p_at_50)}</TD><TD className="num text-right">{fmt.dec2(m.p_at_100)}</TD><TD className="num text-right">{fmt.dec2(m.p_at_500)}</TD>
-                  <TD className="num text-right">{fmt.dec2(m.r_at_500)}</TD>
-                  <TD className="num text-right">{m.docs_para_90 ? fmt.int(m.docs_para_90) : "—"}</TD>
-                  <TD className="num text-right">{fmt.dec1(m.segundos)}</TD>
-                  <TD>{"●".repeat(m.explicabilidad ?? 0)}<span className="text-border">{"●".repeat(5 - (m.explicabilidad ?? 0))}</span></TD>
-                </TR>
-              ))}
-            </TBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <CardHeader><CardTitle>Recall por tipo de anomalía (top 500)</CardTitle><CardDescription>Qué encuentra cada método si el auditor revisa 500 documentos. Ninguno es perfecto: por eso se combinan reglas, grafo y segunda opinión.</CardDescription></CardHeader>
-          <CardContent className="overflow-auto">
-            <table className="w-full border-collapse text-[12px]">
-              <thead><tr><th className="p-1 text-left font-medium text-muted-foreground">Método</th>{Object.values(TIPOS).map((t) => <th key={t} className="w-[11%] p-1 text-center font-medium text-muted-foreground">{t}</th>)}</tr></thead>
-              <tbody>
-                {ms.map((m) => (
-                  <tr key={m.metodo}><td className="whitespace-nowrap py-1 pr-2">{m.nombre}</td>{Object.keys(TIPOS).map((t) => <Fragmentless key={t} v={m.recall_por_tipo?.[t] ?? 0} />)}</tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-        <div className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle>¿Generaliza? (leave-one-type-out)</CardTitle><CardDescription>Recall@500 de cada tipo cuando los pesos se ajustan SIN haber visto ese tipo.</CardDescription></CardHeader>
-            <CardContent className="px-0">
-              <Table>
-                <THead><TR><TH>Tipo</TH><TH className="text-right">Con todos</TH><TH className="text-right">Sin este tipo</TH><TH className="text-right">Pérdida</TH></TR></THead>
-                <TBody>
-                  {f3 && Object.entries(f3.loto).map(([t, v]) => (
-                    <TR key={t}><TD>{TIPOS[t] ?? t}</TD><TD className="num text-right">{fmt.dec2(v.pesos_con_todos)}</TD><TD className="num text-right">{fmt.dec2(v.pesos_sin_este_tipo)}</TD>
-                      <TD className={`num text-right ${v.perdida_por_no_verlo > 0.1 ? "font-semibold text-[#b02a2a]" : ""}`}>{fmt.dec2(v.perdida_por_no_verlo)}</TD></TR>
-                  ))}
-                </TBody>
-              </Table>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Ablación del diseño</CardTitle><CardDescription>Por qué el piso de peso 0.5.</CardDescription></CardHeader>
-            <CardContent className="px-0">
-              <Table>
-                <THead><TR><TH>Variante</TH><TH className="text-right">PR-AUC</TH><TH className="text-right">Casos descub. R@500</TH><TH className="text-right">Apagados</TH></TR></THead>
-                <TBody>
-                  {f3?.ablacion.map((a) => (
-                    <TR key={a.variante}><TD>{a.variante}</TD><TD className="num text-right">{fmt.dec2(a["PR-AUC_reporte"])}</TD><TD className="num text-right">{fmt.dec2(a["casos_descubiertos_R@500"])}</TD><TD className="num text-right">{a.componentes_apagados}</TD></TR>
-                  ))}
-                </TBody>
-              </Table>
-            </CardContent>
-          </Card>
+      <PageHeader eyebrow="Laboratorio de modelos" title={<>{ms.length} métodos.<br />Ganó el <em className="text-signal-gradient">explicable</em>.</>}>
+        <div className="max-w-xs font-mono text-[10.5px] uppercase leading-relaxed tracking-[0.1em] text-muted-foreground">
+          {f3?.meta.tipos.length ?? 7} tipos de anomalía × {f3?.meta.n_por_tipo ?? 30} docs, escondidos en {nSemillas} copias del universo
         </div>
+      </PageHeader>
+
+      {/* ── Cifras clave ─────────────────────────────────────── */}
+      <InView className="mb-24 grid grid-cols-2 gap-10 border-y border-white/[0.06] py-12 lg:grid-cols-4">
+        <div>
+          <div className="eyebrow">PR-AUC</div>
+          <div className="display num mt-3 text-[56px] leading-none text-signal-gradient"><Num value={el.pr_auc} format="dec2" /></div>
+          <div className="mt-2 font-mono text-[11px] text-muted-foreground">± {fmt.dec2(el.pr_auc_sd)} · reglas {fmt.dec2(reglas.pr_auc)}</div>
+        </div>
+        <div>
+          <div className="eyebrow">Mejor que las reglas</div>
+          <div className="display num mt-3 text-[56px] leading-none text-gradient"><Num value={el.pr_auc / reglas.pr_auc} format="dec1" />×</div>
+          <div className="mt-2 font-mono text-[11px] text-muted-foreground">misma verdad de referencia</div>
+        </div>
+        <div>
+          <div className="eyebrow">Para hallar el 90%</div>
+          <div className="display num mt-3 text-[56px] leading-none text-gradient"><Num value={el.docs_para_90 ?? 0} /></div>
+          <div className="mt-2 font-mono text-[11px] text-muted-foreground">{fmt.pct((100 * (el.docs_para_90 ?? 0)) / UNIVERSO, 1)} del universo</div>
+        </div>
+        <div>
+          <div className="eyebrow">Casos dados en top 500</div>
+          <div className="display num mt-3 text-[56px] leading-none text-gradient"><Num value={100 * (el.casos_conocidos?.dados?.["R@500"] ?? 0)} format="pct" /></div>
+          <div className="mt-2 font-mono text-[11px] text-muted-foreground">FTREJO · SAP_SOPORTE · RMORALESC</div>
+        </div>
+      </InView>
+
+      {/* ── Esfuerzo ─────────────────────────────────────────── */}
+      <InView className="mb-24">
+        <Titulo n="01" t="Cuánto hay que revisar para encontrar el 90%" />
+        <div className="space-y-6">
+          {esfuerzo.map((e, i) => (
+            <div key={e.t} className="grid grid-cols-[180px_1fr_110px] items-center gap-6">
+              <span className={`text-[14px] ${i === 0 ? "text-foreground" : "text-muted-foreground"}`}>{e.t}</span>
+              <Bar pct={(100 * e.v) / UNIVERSO} color={e.c} delay={i * 0.15} className="h-3 w-full overflow-hidden rounded-full bg-white/[0.04]" />
+              <span className="num text-right font-mono text-[13px]">{fmt.int(e.v)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 text-right font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground/70">escala = 84,893 documentos</div>
+      </InView>
+
+      {/* ── Leaderboard + por qué ─────────────────────────────── */}
+      <div className="mb-24 grid gap-16 xl:grid-cols-[1.4fr_1fr]">
+        <InView>
+          <Titulo n="02" t="PR-AUC por método" />
+          <PrAucBarras data={ms.map((m) => ({ nombre: m.nombre, pr_auc: m.pr_auc, pr_auc_sd: m.pr_auc_sd, elegido: m.elegido, explicabilidad: m.explicabilidad }))} />
+          <div className="mt-5 flex gap-6 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+            <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-signal" />Elegido</span>
+            <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-mint" />Reglas del socio</span>
+            <span>Línea = ± 1 d.e.</span>
+          </div>
+        </InView>
+        <InView delay={0.1}>
+          <Titulo n="03" t="Por qué este" />
+          <ol className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+            {[
+              <>Suma la <em className="font-serif text-[18px]">sorpresa</em> de cada evidencia, en bits. Cada punto del score se puede leer.</>,
+              <>Las reglas del socio <b className="font-medium text-foreground">siempre cuentan</b>: ningún peso baja de 0.5.</>,
+              ae ? <>Punto ciego honesto: usuario fuera de su área (recall {fmt.dec2(el.recall_por_tipo.usuario_fuera_de_area ?? 0)}). El autoencoder lo ve ({fmt.dec2(ae.recall_por_tipo.usuario_fuera_de_area ?? 0)}): va como <b className="font-medium text-foreground">segunda opinión</b>.</> : null,
+            ].filter(Boolean).map((t, i) => (
+              <li key={i} className="grid grid-cols-[32px_1fr] gap-3 py-5 text-[14.5px] leading-relaxed text-muted-foreground">
+                <span className="font-mono text-[11px] text-signal">{String(i + 1).padStart(2, "0")}</span><span>{t}</span>
+              </li>
+            ))}
+          </ol>
+        </InView>
       </div>
 
-      <Card className="mt-4">
-        <CardHeader>
-          <CardTitle>Calibración con el feedback de Auditoría</CardTitle>
-          <CardDescription>Para cada evidencia principal: de los documentos revisados, qué fracción resultó &quot;a investigar&quot;. Es la señal para re-ajustar los pesos con casos reales.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {lab.calibracion_feedback.length === 0 ? (
-            <div className="text-[13px] text-muted-foreground">Aún no hay veredictos registrados. Cada vez que marques un documento como &quot;esperado&quot; o &quot;a investigar&quot;, aparecerá aquí.</div>
-          ) : (
-            <Table>
-              <THead><TR><TH>Evidencia principal</TH><TH className="text-right">Revisados</TH><TH className="text-right">A investigar</TH><TH className="text-right">% a investigar</TH></TR></THead>
-              <TBody>{lab.calibracion_feedback.map((c) => <TR key={c.componente}><TD>{c.componente}</TD><TD className="num text-right">{c.revisados}</TD><TD className="num text-right">{c.a_investigar}</TD><TD className="num text-right">{fmt.pct(c.pct_a_investigar, 0)}</TD></TR>)}</TBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      {/* ── Mapa de calor ─────────────────────────────────────── */}
+      <InView className="mb-24">
+        <Titulo n="04" t="Qué encuentra cada uno (recall en top 500)" />
+        <div className="overflow-auto">
+          <table className="w-full border-separate border-spacing-0">
+            <thead>
+              <tr>
+                <th className="w-[230px]" />
+                {Object.values(TIPOS).map((t) => <th key={t} className="px-1 pb-3 text-center font-mono text-[9.5px] font-normal uppercase tracking-[0.1em] text-muted-foreground">{t}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {ms.map((m) => (
+                <tr key={m.metodo}>
+                  <td className={`whitespace-nowrap pr-4 text-[12.5px] ${m.elegido ? "text-signal-soft" : "text-muted-foreground"}`}>{m.nombre}</td>
+                  {Object.keys(TIPOS).map((t) => <Celda key={t} v={m.recall_por_tipo?.[t] ?? 0} />)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </InView>
+
+      {/* ── Robustez ──────────────────────────────────────────── */}
+      <div className="mb-24 grid gap-16 xl:grid-cols-2">
+        <InView>
+          <Titulo n="05" t="¿Generaliza?" />
+          <div className="mb-3 grid grid-cols-[1fr_80px_80px_80px] gap-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground">
+            <span>Tipo no visto al ajustar</span><span className="text-right">Con todos</span><span className="text-right">Sin él</span><span className="text-right">Pérdida</span>
+          </div>
+          <ul className="border-t border-white/[0.06]">
+            {f3 && Object.entries(f3.loto).map(([t, v]) => (
+              <li key={t} className="grid grid-cols-[1fr_80px_80px_80px] gap-3 border-b border-white/[0.04] py-3 text-[13px]">
+                <span>{TIPOS[t] ?? t}</span>
+                <span className="num text-right font-mono text-[12px] text-muted-foreground">{fmt.dec2(v.pesos_con_todos)}</span>
+                <span className="num text-right font-mono text-[12px] text-muted-foreground">{fmt.dec2(v.pesos_sin_este_tipo)}</span>
+                <span className={`num text-right font-mono text-[12px] ${v.perdida_por_no_verlo > 0.1 ? "text-signal" : "text-mint"}`}>{fmt.dec2(v.perdida_por_no_verlo)}</span>
+              </li>
+            ))}
+          </ul>
+        </InView>
+        <InView delay={0.1}>
+          <Titulo n="06" t="Ablación del diseño" />
+          <div className="mb-3 grid grid-cols-[1fr_80px_100px_80px] gap-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground">
+            <span>Variante</span><span className="text-right">PR-AUC</span><span className="text-right">Descub. R@500</span><span className="text-right">Apagados</span>
+          </div>
+          <ul className="border-t border-white/[0.06]">
+            {f3?.ablacion.map((a) => (
+              <li key={a.variante} className="grid grid-cols-[1fr_80px_100px_80px] gap-3 border-b border-white/[0.04] py-3 text-[13px]">
+                <span>{a.variante}</span>
+                <span className="num text-right font-mono text-[12px]">{fmt.dec2(a["PR-AUC_reporte"])}</span>
+                <span className="num text-right font-mono text-[12px] text-muted-foreground">{fmt.dec2(a["casos_descubiertos_R@500"])}</span>
+                <span className={`num text-right font-mono text-[12px] ${a.componentes_apagados > 0 ? "text-signal" : "text-muted-foreground"}`}>{a.componentes_apagados}</span>
+              </li>
+            ))}
+          </ul>
+        </InView>
+      </div>
+
+      {/* ── Tabla completa + calibración ─────────────────────── */}
+      <InView className="mb-24">
+        <Titulo n="07" t="Tabla completa" />
+        <div className="overflow-auto">
+          <table className="w-full text-[12.5px]">
+            <thead>
+              <tr className="border-b border-white/[0.06] font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground">
+                {["Método", "PR-AUC", "ROC-AUC", "P@50", "P@100", "P@500", "R@500", "Docs 90%", "Seg.", "Explicable"].map((h, i) => (
+                  <th key={h} className={`pb-3 font-normal ${i === 0 ? "text-left" : "text-right"}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ms.map((m) => (
+                <tr key={m.metodo} className={`border-b border-white/[0.04] ${m.elegido ? "text-foreground" : "text-muted-foreground"}`}>
+                  <td className="py-3">{m.nombre}{m.elegido && <span className="ml-2 font-mono text-[10px] text-signal">● elegido</span>}</td>
+                  <td className="num py-3 text-right font-mono">{fmt.dec2(m.pr_auc)}</td>
+                  <td className="num py-3 text-right font-mono">{fmt.dec2(m.roc_auc)}</td>
+                  <td className="num py-3 text-right font-mono">{fmt.dec2(m.p_at_50)}</td>
+                  <td className="num py-3 text-right font-mono">{fmt.dec2(m.p_at_100)}</td>
+                  <td className="num py-3 text-right font-mono">{fmt.dec2(m.p_at_500)}</td>
+                  <td className="num py-3 text-right font-mono">{fmt.dec2(m.r_at_500)}</td>
+                  <td className="num py-3 text-right font-mono">{m.docs_para_90 ? fmt.int(m.docs_para_90) : "—"}</td>
+                  <td className="num py-3 text-right font-mono">{fmt.dec1(m.segundos)}</td>
+                  <td className="py-3 text-right tracking-[0.2em]"><span className="text-foreground">{"●".repeat(m.explicabilidad ?? 0)}</span><span className="text-white/10">{"●".repeat(5 - (m.explicabilidad ?? 0))}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </InView>
+
+      <InView>
+        <Titulo n="08" t="Calibración con Auditoría" />
+        {lab.calibracion_feedback.length === 0 ? (
+          <div className="text-[14px] text-muted-foreground">Aún sin veredictos. Cada uno que registres aparece aquí.</div>
+        ) : (
+          <ul className="space-y-5">
+            {lab.calibracion_feedback.map((c, i) => (
+              <li key={c.componente} className="grid grid-cols-[1fr_2fr_120px] items-center gap-6">
+                <span className="text-[13.5px]">{c.componente}</span>
+                <Bar pct={c.pct_a_investigar} color="#ff5a36" delay={i * 0.08} className="h-[5px] w-full overflow-hidden rounded-full bg-white/[0.05]" />
+                <span className="num text-right font-mono text-[12px] text-muted-foreground">{c.a_investigar}/{c.revisados} · {fmt.pct(c.pct_a_investigar, 0)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </InView>
     </>
   );
-}
-
-function Fragmentless({ v }: { v: number }) {
-  return celda(v);
 }

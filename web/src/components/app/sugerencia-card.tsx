@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { motion } from "framer-motion";
 import { Check, Loader2, X } from "lucide-react";
-import { Badge, Button, Card, Dialog, DialogContent, DialogTrigger, Textarea } from "@/components/ui";
+import { Button, Dialog, DialogContent, DialogTrigger, Textarea } from "@/components/ui";
 import { fmt } from "@/lib/utils";
 import { decidirSugerencia } from "@/app/actions";
 
@@ -15,70 +16,70 @@ export interface Sugerencia {
   decidido_por: string | null; decidido_en: string | null; motivo: string | null; regla_id: string | null;
 }
 
-const TIPO: Record<string, { t: string; v: "default" | "alerta" | "serio" | "bueno" }> = {
-  arista_rara: { t: "Arista rara del grafo", v: "serio" },
-  par_de_grupos_raro: { t: "Nueva correlación de grupos", v: "alerta" },
-  asociacion_fuerte: { t: "Patrón que casi siempre se cumple", v: "default" },
-  excepcion_por_feedback: { t: "Excepción aprendida del feedback", v: "bueno" },
+const TIPO: Record<string, { t: string; c: string }> = {
+  arista_rara: { t: "Arista rara", c: "#ff5a36" },
+  par_de_grupos_raro: { t: "Correlación nueva", c: "#f2b544" },
+  asociacion_fuerte: { t: "Casi siempre se cumple", c: "#7cc4ff" },
+  excepcion_por_feedback: { t: "Aprendida del feedback", c: "#5fe0a8" },
 };
 
-export function SugerenciaCard({ s }: { s: Sugerencia }) {
+export function SugerenciaCard({ s, i = 0 }: { s: Sugerencia; i?: number }) {
   const [motivo, setMotivo] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const decidir = (d: "aceptada" | "rechazada") => start(async () => {
     const r = await decidirSugerencia(s.id, d, motivo);
-    setMsg(r.ok ? (d === "aceptada" ? "Aceptada: ya es una regla activa." : "Rechazada.") : r.error);
+    setMsg(r.ok ? (d === "aceptada" ? "Aceptada · ya es regla activa" : "Rechazada") : r.error);
   });
   const ev = s.evidencia;
-  const tipo = TIPO[s.tipo] ?? { t: s.tipo, v: "default" as const };
+  const tipo = TIPO[s.tipo] ?? { t: s.tipo, c: "#8b8a85" };
+  const tercera = ev.confianza != null ? { v: fmt.pct(100 * ev.confianza, 1), t: "se cumple" }
+    : ev.manuales_pct != null ? { v: fmt.pct(ev.manuales_pct, 0), t: "manuales" }
+    : ev.docs_afectados != null ? { v: fmt.int(ev.docs_afectados), t: "afectados" } : null;
   return (
-    <Card className="flex flex-col p-4">
-      <div className="flex items-start justify-between gap-2">
-        <Badge variant={tipo.v}>{tipo.t}</Badge>
-        <span className="text-[11px] text-muted-foreground">#{s.id}</span>
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: Math.min(i, 9) * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                className="panel group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] p-7 transition hover:border-white/15">
+      <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full opacity-0 blur-3xl transition duration-500 group-hover:opacity-100" style={{ background: `${tipo.c}22` }} />
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: tipo.c }}>
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: tipo.c, boxShadow: `0 0 8px ${tipo.c}` }} />{tipo.t}
+        </span>
+        <span className="font-mono text-[10px] text-muted-foreground/60">#{s.id}</span>
       </div>
-      <div className="mt-2 text-[14px] font-semibold leading-snug">{s.titulo}</div>
-      <div className="mt-1 text-[13px] text-muted-foreground">{s.descripcion}</div>
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-md bg-secondary p-2"><div className="num text-base font-semibold">{fmt.int(ev.soporte_docs)}</div><div className="text-[11px] text-muted-foreground">documentos</div></div>
-        <div className="rounded-md bg-secondary p-2"><div className="num text-base font-semibold">{fmt.mxn(ev.monto_mxn ?? s.monto_mxn)}</div><div className="text-[11px] text-muted-foreground">monto</div></div>
-        <div className="rounded-md bg-secondary p-2">
-          <div className="num text-base font-semibold">
-            {ev.confianza != null ? fmt.pct(100 * ev.confianza, 1) : ev.manuales_pct != null ? fmt.pct(ev.manuales_pct, 0) : ev.docs_afectados != null ? fmt.int(ev.docs_afectados) : "—"}
-          </div>
-          <div className="text-[11px] text-muted-foreground">{ev.confianza != null ? "se cumple" : ev.manuales_pct != null ? "manuales" : "afectados"}</div>
-        </div>
+      <div className="display mt-5 text-[23px] leading-[1.15]">{s.titulo}</div>
+      <div className="mt-6 grid grid-cols-3 gap-4 border-y border-white/[0.06] py-4">
+        <div><div className="display num text-[26px] leading-none">{fmt.int(ev.soporte_docs)}</div><div className="eyebrow mt-1.5 text-[9px]">docs</div></div>
+        <div><div className="display num text-[26px] leading-none">{fmt.mxn(ev.monto_mxn ?? s.monto_mxn)}</div><div className="eyebrow mt-1.5 text-[9px]">monto</div></div>
+        {tercera && <div><div className="display num text-[26px] leading-none">{tercera.v}</div><div className="eyebrow mt-1.5 text-[9px]">{tercera.t}</div></div>}
       </div>
-      <div className="mt-3 space-y-1 text-[12px]">
-        {ev.usuarios && <div><span className="text-muted-foreground">Usuarios: </span>{Object.entries(ev.usuarios).map(([u, n]) => `${u} (${n})`).join(" · ")}</div>}
-        {ev.sociedades && <div><span className="text-muted-foreground">Dónde: </span>{ev.sociedades.map((x) => `${x.pais} ${x.sociedad} (${x.docs})`).join(" · ")}</div>}
+      <div className="mt-4 space-y-1.5 text-[12px] text-muted-foreground">
+        {ev.usuarios && <div className="truncate">{Object.entries(ev.usuarios).map(([u, n]) => `${u} ${n}`).join(" · ")}</div>}
         {ev.ejemplos && ev.ejemplos.length > 0 && (
-          <div className="flex flex-wrap gap-x-2"><span className="text-muted-foreground">Ejemplos: </span>
-            {ev.ejemplos.slice(0, 4).map((d) => <Link key={d} href={`/documento/${encodeURIComponent(d)}`} className="font-mono text-primary hover:underline">{d}</Link>)}
+          <div className="flex flex-wrap gap-x-3">
+            {ev.ejemplos.slice(0, 3).map((d) => <Link key={d} href={`/documento/${encodeURIComponent(d)}`} className="font-mono text-[11px] text-foreground/70 underline decoration-white/15 underline-offset-4 hover:text-foreground">{d}</Link>)}
           </div>
         )}
       </div>
-      <div className="mt-auto pt-4">
+      <div className="mt-auto pt-6">
         {s.estado === "pendiente" && !msg ? (
           <div className="flex gap-2">
             <Button size="sm" className="flex-1" disabled={pending} onClick={() => decidir("aceptada")}>{pending ? <Loader2 className="animate-spin" /> : <Check />}Aceptar</Button>
             <Dialog>
               <DialogTrigger asChild><Button size="sm" variant="outline" className="flex-1" disabled={pending}><X />Rechazar</Button></DialogTrigger>
-              <DialogContent title="Rechazar sugerencia" description="El motivo queda registrado para la trazabilidad de la auditoría.">
-                <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. Flujo normal del proceso de nómina, validado con KFS." />
-                <Button variant="destructive" disabled={pending || !motivo.trim()} onClick={() => decidir("rechazada")}>Confirmar rechazo</Button>
+              <DialogContent title="¿Por qué no?" description="El motivo queda en la bitácora de auditoría.">
+                <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Flujo normal de nómina, validado con KFS." />
+                <Button variant="signal" disabled={pending || !motivo.trim()} onClick={() => decidir("rechazada")}>Confirmar rechazo</Button>
               </DialogContent>
             </Dialog>
           </div>
         ) : (
-          <div className="rounded-md bg-secondary p-2 text-[12px]">
-            {msg ?? <>{s.estado === "aceptada" ? "Aceptada" : "Rechazada"} por {s.decidido_por} · {fmt.fechaHora(s.decidido_en)}
-              {s.regla_id && <> · <Link href={`/reglas?editar=${s.regla_id}`} className="text-primary hover:underline">regla {s.regla_id}</Link></>}
-              {s.motivo && <div className="mt-1 text-muted-foreground">{s.motivo}</div>}</>}
+          <div className="text-[12px] text-muted-foreground">
+            {msg ?? <>{s.estado === "aceptada" ? "Aceptada" : "Rechazada"} · {s.decidido_por} · {fmt.fechaHora(s.decidido_en)}
+              {s.regla_id && <> · <Link href={`/reglas?editar=${s.regla_id}`} className="text-signal-soft hover:underline">{s.regla_id}</Link></>}
+              {s.motivo && <div className="mt-1 text-foreground/70">{s.motivo}</div>}</>}
           </div>
         )}
       </div>
-    </Card>
+    </motion.div>
   );
 }

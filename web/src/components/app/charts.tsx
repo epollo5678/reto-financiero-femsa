@@ -1,79 +1,81 @@
 "use client";
 
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { CATEGORICA, COLOR_PAIS, ESTADO, fmt, MESES, NEUTRO } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { ESTADO, fmt, MESES, NEUTRO } from "@/lib/utils";
 
-const axis = { stroke: "#9a9a94", fontSize: 11, tickLine: false, axisLine: false } as const;
-const grid = <CartesianGrid stroke="#e6e5e0" strokeDasharray="0" vertical={false} />;
+const axis = { stroke: "#5c5b57", fontSize: 10.5, tickLine: false, axisLine: false, fontFamily: "var(--font-geist-mono)" } as const;
+const grid = <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="2 6" vertical={false} />;
 
 function Box({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-md border bg-card px-3 py-2 text-xs shadow-md">{children}</div>;
+  return <div className="glass rounded-xl border border-white/10 px-3.5 py-2.5 text-[12px] leading-relaxed shadow-2xl">{children}</div>;
 }
+const Linea = ({ c, t, v }: { c: string; t: string; v: string }) => (
+  <div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} /><span className="text-muted-foreground">{t}</span><b className="num ml-auto pl-4 font-medium">{v}</b></div>
+);
 
-/** Tendencia mensual: documentos en excepción (barras) y docs de prioridad alta (línea) — un solo eje (conteos). */
+/** Tendencia mensual: documentos en excepción y de prioridad alta (un solo eje: conteos). */
 export function TendenciaMensual({ data }: { data: { mes: number; docs: number; docs_excepcion: number; docs_alta: number; monto_excepcion: number }[] }) {
   const d = data.map((x) => ({ ...x, m: MESES[x.mes] }));
   return (
-    <ResponsiveContainer width="100%" height={230}>
-      <BarChart data={d} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barCategoryGap="30%">
+    <ResponsiveContainer width="100%" height={260}>
+      <AreaChart data={d} margin={{ top: 10, right: 6, left: -18, bottom: 0 }}>
+        <defs>
+          <linearGradient id="gExc" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f2b544" stopOpacity={0.35} />
+            <stop offset="100%" stopColor="#f2b544" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id="gAlta" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ff5a36" stopOpacity={0.55} />
+            <stop offset="100%" stopColor="#ff5a36" stopOpacity={0} />
+          </linearGradient>
+        </defs>
         {grid}
-        <XAxis dataKey="m" {...axis} />
+        <XAxis dataKey="m" {...axis} dy={8} />
         <YAxis {...axis} tickFormatter={(v) => fmt.int(v)} />
-        <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} content={({ active, payload, label }) =>
+        <Tooltip cursor={{ stroke: "rgba(255,255,255,0.15)", strokeWidth: 1 }} content={({ active, payload, label }) =>
           active && payload?.length ? (
             <Box>
-              <div className="mb-1 font-medium">{label}</div>
-              <div>En excepción: <b className="num">{fmt.int(payload[0].payload.docs_excepcion)}</b> de {fmt.int(payload[0].payload.docs)}</div>
-              <div>Prioridad alta: <b className="num">{fmt.int(payload[0].payload.docs_alta)}</b></div>
-              <div>Monto en excepción: <b className="num">{fmt.mxn(payload[0].payload.monto_excepcion)}</b></div>
+              <div className="eyebrow mb-1.5 text-[9.5px]">{label} 2026</div>
+              <Linea c="#f2b544" t="En excepción" v={fmt.int(payload[0].payload.docs_excepcion)} />
+              <Linea c="#ff5a36" t="Prioridad alta" v={fmt.int(payload[0].payload.docs_alta)} />
+              <Linea c="#8b8a85" t="Monto" v={fmt.mxn(payload[0].payload.monto_excepcion)} />
             </Box>
           ) : null} />
-        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="docs_excepcion" name="Documentos en excepción" fill={CATEGORICA[0]} radius={[4, 4, 0, 0]} />
-        <Bar dataKey="docs_alta" name="Prioridad alta" fill={ESTADO.critico} radius={[4, 4, 0, 0]} />
-      </BarChart>
+        <Area type="monotone" dataKey="docs_excepcion" stroke="#f2b544" strokeWidth={1.5} fill="url(#gExc)" animationDuration={1600} />
+        <Area type="monotone" dataKey="docs_alta" stroke="#ff5a36" strokeWidth={2} fill="url(#gAlta)" animationDuration={1800}
+              dot={{ r: 2.5, fill: "#ff5a36", strokeWidth: 0 }} activeDot={{ r: 5, fill: "#ff5a36", stroke: "#08090b", strokeWidth: 2 }} />
+      </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-/** Excepciones por sociedad (barras horizontales coloreadas por país). */
-export function PorSociedad({ data }: { data: { pais: string; sociedad: string; docs_excepcion: number; docs: number; pct_excepcion: number; monto_excepcion: number }[] }) {
+/** Barras horizontales hechas a mano (sociedades, reglas): más limpias que un gráfico para pocas categorías. */
+export function BarrasLista({ data, valor = "int" }: {
+  data: { id: string; nombre: React.ReactNode; valor: number; extra?: string; color?: string }[]; valor?: "int" | "mxn";
+}) {
+  const max = Math.max(...data.map((d) => d.valor), 1);
   return (
-    <ResponsiveContainer width="100%" height={Math.max(140, data.length * 46)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 40, left: 8, bottom: 0 }} barCategoryGap="28%">
-        <XAxis type="number" hide />
-        <YAxis type="category" dataKey="sociedad" {...axis} width={80} tickFormatter={(s) => {
-          const r = data.find((x) => x.sociedad === s); return `${s} · ${r?.pais.slice(0, 3)}`; }} />
-        <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} content={({ active, payload }) =>
-          active && payload?.length ? (
-            <Box>
-              <div className="mb-1 font-medium">{payload[0].payload.sociedad} · {payload[0].payload.pais}</div>
-              <div><b className="num">{fmt.int(payload[0].payload.docs_excepcion)}</b> en excepción de {fmt.int(payload[0].payload.docs)} ({fmt.pct(payload[0].payload.pct_excepcion, 2)})</div>
-              <div>Monto: <b className="num">{fmt.mxn(payload[0].payload.monto_excepcion)}</b></div>
-            </Box>
-          ) : null} />
-        <Bar dataKey="docs_excepcion" radius={[0, 4, 4, 0]} label={{ position: "right", fontSize: 11, fill: "#52514e", formatter: (v: unknown) => fmt.int(Number(v)) }}>
-          {data.map((r) => <Cell key={r.sociedad} fill={COLOR_PAIS[r.pais] ?? NEUTRO} />)}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
-
-/** Barras horizontales simples (regla → documentos). */
-export function BarrasH({ data, color = CATEGORICA[0], valueLabel = "docs" }: { data: { nombre: string; valor: number; extra?: string }[]; color?: string; valueLabel?: string }) {
-  return (
-    <ResponsiveContainer width="100%" height={Math.max(120, data.length * 34)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 44, left: 8, bottom: 0 }} barCategoryGap="26%">
-        <XAxis type="number" hide />
-        <YAxis type="category" dataKey="nombre" {...axis} width={210} />
-        <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} content={({ active, payload }) =>
-          active && payload?.length ? <Box><div className="font-medium">{payload[0].payload.nombre}</div><div><b className="num">{fmt.int(payload[0].payload.valor)}</b> {valueLabel}{payload[0].payload.extra ? ` · ${payload[0].payload.extra}` : ""}</div></Box> : null} />
-        <Bar dataKey="valor" fill={color} radius={[0, 4, 4, 0]} label={{ position: "right", fontSize: 11, fill: "#52514e", formatter: (v: unknown) => fmt.int(Number(v)) }} />
-      </BarChart>
-    </ResponsiveContainer>
+    <ul className="space-y-4">
+      {data.map((d, i) => (
+        <li key={d.id}>
+          <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
+            <span className="min-w-0 truncate">{d.nombre}</span>
+            <span className="flex shrink-0 items-baseline gap-2">
+              {d.extra && <span className="font-mono text-[10.5px] text-muted-foreground">{d.extra}</span>}
+              <span className="num font-medium">{valor === "mxn" ? fmt.mxn(d.valor) : fmt.int(d.valor)}</span>
+            </span>
+          </div>
+          <div className="h-[5px] overflow-hidden rounded-full bg-white/[0.04]">
+            <motion.div className="h-full rounded-full" style={{ background: d.color ?? "#ece9e2", boxShadow: `0 0 14px ${(d.color ?? "#ece9e2")}66` }}
+                        initial={{ width: 0 }} whileInView={{ width: `${(100 * d.valor) / max}%` }} viewport={{ once: true }}
+                        transition={{ duration: 1.2, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -81,57 +83,82 @@ export function BarrasH({ data, color = CATEGORICA[0], valueLabel = "docs" }: { 
 export function LineaMensual({ data }: { data: { mes: number; docs: number; docs_excepcion: number }[] }) {
   const d = data.map((x) => ({ ...x, m: MESES[x.mes] }));
   return (
-    <ResponsiveContainer width="100%" height={200}>
-      <AreaChart data={d} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+    <ResponsiveContainer width="100%" height={220}>
+      <AreaChart data={d} margin={{ top: 8, right: 6, left: -18, bottom: 0 }}>
+        <defs>
+          <linearGradient id="gDocs" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ece9e2" stopOpacity={0.18} />
+            <stop offset="100%" stopColor="#ece9e2" stopOpacity={0} />
+          </linearGradient>
+        </defs>
         {grid}
-        <XAxis dataKey="m" {...axis} />
+        <XAxis dataKey="m" {...axis} dy={8} />
         <YAxis {...axis} />
-        <Tooltip content={({ active, payload, label }) => active && payload?.length ? (
-          <Box><div className="font-medium">{label}</div><div>Documentos: <b>{fmt.int(payload[0].payload.docs)}</b></div><div>En excepción: <b>{fmt.int(payload[0].payload.docs_excepcion)}</b></div></Box>) : null} />
-        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-        <Area type="monotone" dataKey="docs" name="Documentos" stroke={CATEGORICA[0]} fill={CATEGORICA[0]} fillOpacity={0.12} strokeWidth={2} />
-        <Line type="monotone" dataKey="docs_excepcion" name="En excepción" stroke={ESTADO.critico} strokeWidth={2} dot={{ r: 3 }} />
+        <Tooltip cursor={{ stroke: "rgba(255,255,255,0.15)" }} content={({ active, payload, label }) => active && payload?.length ? (
+          <Box><div className="eyebrow mb-1.5 text-[9.5px]">{label}</div>
+            <Linea c="#ece9e2" t="Documentos" v={fmt.int(payload[0].payload.docs)} />
+            <Linea c="#ff5a36" t="En excepción" v={fmt.int(payload[0].payload.docs_excepcion)} /></Box>) : null} />
+        <Area type="monotone" dataKey="docs" stroke="#ece9e2" strokeOpacity={0.6} strokeWidth={1.5} fill="url(#gDocs)" />
+        <Area type="monotone" dataKey="docs_excepcion" stroke={ESTADO.critico} strokeWidth={2} fill="transparent" dot={{ r: 2.5, fill: ESTADO.critico, strokeWidth: 0 }} />
       </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-/** Usuario vs sus pares: % de documentos que tocan cada cuenta. */
+/** Usuario vs sus pares: % de documentos que tocan cada cuenta (barras espejo). */
 export function UsuarioVsPares({ data }: { data: { cuenta_desc: string; pct_usuario: number | null; pct_pares: number | null }[] }) {
-  const d = data.slice(0, 12).map((x) => ({ nombre: x.cuenta_desc, usuario: x.pct_usuario ?? 0, pares: x.pct_pares ?? 0 }));
+  const d = data.slice(0, 12);
+  const max = Math.max(...d.map((x) => Math.max(x.pct_usuario ?? 0, x.pct_pares ?? 0)), 1);
   return (
-    <ResponsiveContainer width="100%" height={Math.max(160, d.length * 38)}>
-      <BarChart data={d} layout="vertical" margin={{ top: 0, right: 24, left: 8, bottom: 0 }} barGap={2} barCategoryGap="24%">
-        <XAxis type="number" {...axis} tickFormatter={(v) => `${v}%`} />
-        <YAxis type="category" dataKey="nombre" {...axis} width={200} />
-        <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} content={({ active, payload }) => active && payload?.length ? (
-          <Box><div className="mb-1 font-medium">{payload[0].payload.nombre}</div>
-            <div>Este usuario: <b>{fmt.pct(payload[0].payload.usuario)}</b> de sus documentos</div>
-            <div>Sus pares: <b>{fmt.pct(payload[0].payload.pares)}</b> en promedio</div></Box>) : null} />
-        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="usuario" name="Este usuario" fill={ESTADO.critico} radius={[0, 4, 4, 0]} />
-        <Bar dataKey="pares" name="Promedio de sus pares (misma área)" fill={CATEGORICA[0]} radius={[0, 4, 4, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
+    <div>
+      <div className="mb-4 grid grid-cols-[1fr_170px_1fr] items-center gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="text-right text-signal-soft">Este usuario</span><span />
+        <span>Sus pares</span>
+      </div>
+      <ul className="space-y-2">
+        {d.map((x, i) => {
+          const u = x.pct_usuario ?? 0, p = x.pct_pares ?? 0;
+          const raro = u > 0 && p < 1;
+          return (
+            <li key={x.cuenta_desc} className="grid grid-cols-[1fr_170px_1fr] items-center gap-3">
+              <div className="flex h-3 justify-end">
+                <motion.div className="h-full rounded-l-full" style={{ background: raro ? "#ff5a36" : "#ff8a6b", opacity: raro ? 1 : 0.55 }}
+                            initial={{ width: 0 }} animate={{ width: `${(100 * u) / max}%` }} transition={{ duration: 1, delay: i * 0.04 }} />
+              </div>
+              <div className={`truncate text-center text-[11.5px] ${raro ? "text-signal-soft" : "text-foreground/80"}`} title={x.cuenta_desc}>{x.cuenta_desc}</div>
+              <div className="flex h-3">
+                <motion.div className="h-full rounded-r-full bg-white/30"
+                            initial={{ width: 0 }} animate={{ width: `${(100 * p) / max}%` }} transition={{ duration: 1, delay: i * 0.04 }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
 /** Leaderboard del laboratorio: PR-AUC ± d.e. por método. */
 export function PrAucBarras({ data }: { data: { nombre: string; pr_auc: number; pr_auc_sd: number; elegido: boolean; explicabilidad: number }[] }) {
+  const max = Math.max(...data.map((d) => d.pr_auc + d.pr_auc_sd), 0.01);
   return (
-    <ResponsiveContainer width="100%" height={Math.max(200, data.length * 30)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 64, left: 8, bottom: 0 }} barCategoryGap="22%">
-        <XAxis type="number" {...axis} domain={[0, "auto"]} />
-        <YAxis type="category" dataKey="nombre" {...axis} width={230} />
-        <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} content={({ active, payload }) => active && payload?.length ? (
-          <Box><div className="font-medium">{payload[0].payload.nombre}</div>
-            <div>PR-AUC <b>{fmt.dec2(payload[0].payload.pr_auc)}</b> ± {fmt.dec2(payload[0].payload.pr_auc_sd)}</div>
-            <div>Explicabilidad {payload[0].payload.explicabilidad}/5</div></Box>) : null} />
-        <Bar dataKey="pr_auc" radius={[0, 4, 4, 0]} label={{ position: "right", fontSize: 11, fill: "#52514e", formatter: (v: unknown) => fmt.dec2(Number(v)) }}>
-          {data.map((r) => <Cell key={r.nombre} fill={r.elegido ? CATEGORICA[0] : r.nombre.startsWith("Reglas") ? "#008300" : NEUTRO} />)}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+    <ul className="space-y-2.5">
+      {data.map((r, i) => {
+        const color = r.elegido ? "#ff5a36" : r.nombre.startsWith("Reglas") ? "#5fe0a8" : NEUTRO;
+        return (
+          <li key={r.nombre} className="grid grid-cols-[210px_1fr_48px] items-center gap-4">
+            <span className={`truncate text-[12.5px] ${r.elegido ? "text-foreground" : "text-muted-foreground"}`}>{r.nombre}</span>
+            <div className="relative h-2.5">
+              <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ background: color, boxShadow: r.elegido ? "0 0 20px #ff5a36aa" : undefined }}
+                          initial={{ width: 0 }} whileInView={{ width: `${(100 * r.pr_auc) / max}%` }} viewport={{ once: true }}
+                          transition={{ duration: 1.1, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }} />
+              <div className="absolute top-1/2 h-px -translate-y-1/2 bg-white/40"
+                   style={{ left: `${(100 * Math.max(0, r.pr_auc - r.pr_auc_sd)) / max}%`, width: `${(100 * 2 * r.pr_auc_sd) / max}%` }} />
+            </div>
+            <span className="num text-right font-mono text-[12px]">{fmt.dec2(r.pr_auc)}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
-

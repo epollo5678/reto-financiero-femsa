@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, AlertTriangle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { rpc } from "@/lib/db";
 import { qsDe, type SP } from "@/lib/filtros";
 import { fmt, GRUPO_LABEL } from "@/lib/utils";
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TBody, TD, TH, THead, TR } from "@/components/ui";
 import { Explicacion, Prioridad, Veredicto, type Evidencia } from "@/components/app/common";
 import { FeedbackForm } from "@/components/app/feedback-form";
 import { Subgrafo } from "@/components/app/subgrafo";
 import { BotonCedula } from "@/components/app/cedula";
+import { Anillo, InView, Num, Reveal } from "@/components/app/motion";
 
 interface Detalle {
   documento: {
@@ -29,6 +29,18 @@ interface Detalle {
   cedulas: { id: number; modelo: string; creado_en: string }[];
 }
 
+function Bloque({ n, titulo, children, className }: { n: string; titulo: string; children: React.ReactNode; className?: string }) {
+  return (
+    <InView className={className}>
+      <div className="mb-6 flex items-baseline gap-4">
+        <span className="font-mono text-[11px] text-signal">{n}</span>
+        <h2 className="display text-[28px] leading-none">{titulo}</h2>
+      </div>
+      {children}
+    </InView>
+  );
+}
+
 export default async function DocumentoPage({ params, searchParams }: { params: { id: string }; searchParams: SP }) {
   const id = decodeURIComponent(params.id);
   const d = await rpc<Detalle>("app_documento", { p_doc: id });
@@ -47,14 +59,12 @@ export default async function DocumentoPage({ params, searchParams }: { params: 
     alerta: e.docs_misma_combinacion <= 10,
   });
   frases.push({
-    t: <><b>{doc.usuario}</b> ha registrado esta combinación <b>{fmt.int(e.docs_usuario_misma_combinacion)}</b> vez(ces) en sus {fmt.int(e.docs_usuario)} documentos.</>,
+    t: <><b>{doc.usuario}</b> la ha registrado <b>{fmt.int(e.docs_usuario_misma_combinacion)}</b> vez(ces) en sus {fmt.int(e.docs_usuario)} documentos.</>,
     alerta: e.docs_usuario_misma_combinacion <= 3,
   });
   d.cuentas_usuario.filter((c) => c.docs_usuario <= 3).forEach((c) =>
-    frases.push({ t: <>{doc.usuario} usó <b>{c.cuenta_desc}</b> solo en {fmt.int(c.docs_usuario)} de sus documentos (la cuenta aparece en {fmt.int(c.docs_universo)} del universo).</>, alerta: true }));
-  if (rara) frases.push({
-    t: <>Las cuentas más raras del asiento aparecen juntas en <b>{fmt.int(rara.docs)}</b> documentos de todo el universo.</>, alerta: rara.rara,
-  });
+    frases.push({ t: <>{doc.usuario} usó <b>{c.cuenta_desc}</b> solo en {fmt.int(c.docs_usuario)} de sus documentos (aparece en {fmt.int(c.docs_universo)} del universo).</>, alerta: true }));
+  if (rara) frases.push({ t: <>Las cuentas más raras del asiento aparecen juntas en <b>{fmt.int(rara.docs)}</b> documentos de todo el universo.</>, alerta: rara.rara });
   if (veces && (veces >= 3 || veces <= 0.2)) frases.push({ t: <>El monto es <b>{fmt.dec1(veces)}×</b> la mediana de su combinación ({fmt.mxn(e.monto_mediano_combinacion)}).</>, alerta: veces >= 3 });
   if (doc.usuario_baja_a_fecha) frases.push({ t: <>El usuario estaba <b>dado de baja</b> desde el {fmt.fecha(d.atributos?.fecha_baja_usuario)} y creó el documento el {fmt.fecha(doc.fecha_creacion)}.</>, alerta: true });
   if (doc.usuario_generico) frases.push({ t: <>Registrado con un <b>usuario genérico</b>: no identifica a una persona.</>, alerta: true });
@@ -63,146 +73,155 @@ export default async function DocumentoPage({ params, searchParams }: { params: 
   if (doc.creado_post_corte) frases.push({ t: <>Se creó <b>después del corte</b> del periodo (30-sep-2026).</>, alerta: true });
   if (doc.importe_redondo) frases.push({ t: <>El monto es <b>redondo</b> ({fmt.mxnFull(doc.monto_mxn)}).</>, alerta: true });
   if (d.atributos?.justo_bajo_umbral) frases.push({ t: <>El monto está <b>justo debajo de un umbral</b> de autorización (posible fraccionamiento).</> });
+  frases.sort((a, b) => Number(!!b.alerta) - Number(!!a.alerta));
 
   const violadas = d.reglas.filter((r) => r.estado === "excepcion" && r.activa);
   const explicadas = d.reglas.filter((r) => r.estado === "explicado");
+  const cargos = d.lineas.filter((l) => l.dh === "S");
+  const abonos = d.lineas.filter((l) => l.dh !== "S");
+  const colorP = doc.prioridad === "alta" ? "#ff5a36" : doc.prioridad === "media" ? "#f2b544" : "#8b8a85";
 
   return (
     <>
-      <Link href={`/excepciones${qs}`} className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-3.5 w-3.5" />Bandeja de excepciones
+      <Link href={`/excepciones${qs}`} className="group mb-10 inline-flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground transition hover:text-foreground">
+        <ArrowLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-0.5" />Bandeja
       </Link>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+
+      {/* ── Encabezado ─────────────────────────────────────────── */}
+      <Reveal className="mb-20 grid items-end gap-10 lg:grid-cols-[1fr_auto]">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-mono text-xl font-semibold tracking-tight">{doc.doc_id}</h1>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="font-mono text-[13px] text-foreground/80">{doc.doc_id}</span>
             <Prioridad p={doc.prioridad} />
             <Veredicto v={d.feedback[0]?.veredicto} />
           </div>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            {doc.sociedad} · {doc.sociedad_nombre} · <b className="text-foreground">{doc.pais}</b> · {doc.tipo_doc} {doc.tipo_doc_desc} · transacción {doc.transaccion} ·
-            {doc.captura_manual ? " captura manual" : " automática"}
-          </p>
-        </div>
-        <div className="flex gap-6 text-right">
-          <div><div className="text-[12px] text-muted-foreground">Monto</div><div className="num text-xl font-semibold">{fmt.mxnFull(doc.monto_mxn)}</div><div className="text-[11px] text-muted-foreground">{doc.moneda}</div></div>
-          <div><div className="text-[12px] text-muted-foreground">Score</div><div className="num text-xl font-semibold">{fmt.dec1(doc.score)}</div><div className="text-[11px] text-muted-foreground">percentil {fmt.dec2(doc.percentil)}</div></div>
-          <div><div className="text-[12px] text-muted-foreground">Usuario</div><div className="text-xl font-semibold">{doc.usuario}</div><div className="text-[11px] text-muted-foreground">{doc.area} · {doc.tipo_usuario}</div></div>
-        </div>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="space-y-4 xl:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Por qué es atípico</CardTitle>
-              <CardDescription>Explicación en lenguaje claro, con los números del grafo y de las reglas.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-2 text-[13.5px] leading-relaxed">
-                {frases.map((f, i) => (
-                  <li key={i} className="flex gap-2">
-                    {f.alerta ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#d03b3b]" /> : <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
-                    <span>{f.t}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Subgrafo del documento</CardTitle>
-              <CardDescription>Cuentas del asiento (C = cargo, A = abono; color = ciclo contable), usuario y sociedad. Línea roja punteada = relación rara.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Subgrafo docId={doc.doc_id} usuario={doc.usuario} sociedad={doc.sociedad} pais={doc.pais} lineas={d.lineas} aristas={d.aristas} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle>Partidas</CardTitle></CardHeader>
-            <CardContent className="px-0">
-              <Table>
-                <THead><TR><TH>#</TH><TH>Cuenta</TH><TH>Grupo</TH><TH>D/H</TH><TH className="text-right">Importe {doc.moneda}</TH><TH className="text-right">Importe MXN</TH></TR></THead>
-                <TBody>
-                  {d.lineas.map((l) => (
-                    <TR key={l.num_linea}>
-                      <TD>{l.num_linea}</TD>
-                      <TD><div className="font-medium">{l.cuenta_desc}</div><div className="font-mono text-[11px] text-muted-foreground">{l.cuenta}</div></TD>
-                      <TD>{GRUPO_LABEL[l.grupo_analisis] ?? l.grupo_analisis}</TD>
-                      <TD>{l.dh === "S" ? <Badge variant="secondary">Cargo</Badge> : <Badge variant="outline">Abono</Badge>}</TD>
-                      <TD className="num text-right">{fmt.dec2(l.importe_mo)}</TD>
-                      <TD className="num text-right">{fmt.dec2(l.importe_mxn)}</TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-              <div className="px-5 pt-3 text-[12px] text-muted-foreground">
-                Fecha contable {fmt.fecha(doc.fecha_contable)} · creado {fmt.fecha(doc.fecha_creacion)} ({doc.rezago_dias} días de rezago)
+          <div className="display num mt-5 text-[clamp(64px,8vw,104px)] leading-[0.9] text-gradient">
+            <Num value={doc.monto_mxn} format="mxnFull" duration={1.6} />
+          </div>
+          <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+            {[
+              ["Usuario", <Link key="u" href={`/usuarios/${encodeURIComponent(doc.usuario)}${qs}`} className="underline decoration-white/15 underline-offset-4 hover:decoration-white/50">{doc.usuario}</Link>, `${doc.area} · ${doc.tipo_usuario}`],
+              ["Sociedad", `${doc.sociedad} · ${doc.pais}`, doc.sociedad_nombre],
+              ["Tipo", `${doc.tipo_doc} · ${doc.transaccion}`, `${doc.tipo_doc_desc} · ${doc.captura_manual ? "manual" : "automática"}`],
+              ["Fecha contable", fmt.fecha(doc.fecha_contable), `creado ${fmt.fecha(doc.fecha_creacion)}`],
+            ].map(([k, v, s]) => (
+              <div key={k as string}>
+                <div className="eyebrow text-[9.5px]">{k}</div>
+                <div className="mt-1.5 text-[15px]">{v}</div>
+                <div className="mt-0.5 text-[11.5px] text-muted-foreground">{s}</div>
               </div>
-            </CardContent>
-          </Card>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-8">
+          <Anillo pct={doc.percentil} color={colorP} size={150}>
+            <div>
+              <div className="display num text-[38px] leading-none">{fmt.dec1(doc.score)}</div>
+              <div className="eyebrow mt-1.5 text-[9px]">score</div>
+            </div>
+          </Anillo>
+          <div className="space-y-4">
+            <div><div className="eyebrow text-[9.5px]">Percentil</div><div className="num mt-1 font-mono text-[15px]">{fmt.dec2(doc.percentil)}</div></div>
+            <div><div className="eyebrow text-[9.5px]">2ª opinión</div><div className="num mt-1 font-mono text-[15px]">{fmt.dec1(doc.segunda_opinion)}</div></div>
+          </div>
+        </div>
+      </Reveal>
+
+      <div className="grid gap-16 xl:grid-cols-[1fr_380px]">
+        <div className="space-y-20">
+          {/* ── Por qué ─────────────────────────────────────────── */}
+          <Bloque n="01" titulo="Por qué es atípico">
+            <ol className="divide-y divide-white/[0.05] border-y border-white/[0.05]">
+              {frases.map((f, i) => (
+                <li key={i} className="grid grid-cols-[40px_1fr] gap-4 py-5 [&_b]:font-medium [&_b]:text-foreground">
+                  <span className={`font-mono text-[11px] ${f.alerta ? "text-signal" : "text-muted-foreground/60"}`}>{String(i + 1).padStart(2, "0")}</span>
+                  <span className={`text-[17px] leading-relaxed ${f.alerta ? "text-foreground/90" : "text-muted-foreground"}`}>{f.t}</span>
+                </li>
+              ))}
+            </ol>
+          </Bloque>
+
+          {/* ── Subgrafo ────────────────────────────────────────── */}
+          <Bloque n="02" titulo="El asiento como red">
+            <div className="panel rounded-2xl border border-white/[0.07] p-4">
+              <Subgrafo docId={doc.doc_id} usuario={doc.usuario} sociedad={doc.sociedad} pais={doc.pais} lineas={d.lineas} aristas={d.aristas} />
+            </div>
+          </Bloque>
+
+          {/* ── Partidas ────────────────────────────────────────── */}
+          <Bloque n="03" titulo="Partidas">
+            <div className="grid gap-8 md:grid-cols-2">
+              {[["Cargos", cargos], ["Abonos", abonos]].map(([t, ls]) => (
+                <div key={t as string}>
+                  <div className="eyebrow mb-3 flex justify-between"><span>{t as string}</span><span>MXN</span></div>
+                  <ul className="border-t border-white/[0.06]">
+                    {(ls as Detalle["lineas"]).map((l) => (
+                      <li key={l.num_linea} className="flex items-baseline justify-between gap-4 border-b border-white/[0.04] py-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-[13.5px]">{l.cuenta_desc}</div>
+                          <div className="font-mono text-[10.5px] text-muted-foreground">{l.cuenta} · {GRUPO_LABEL[l.grupo_analisis] ?? l.grupo_analisis}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="num font-mono text-[13px]">{fmt.dec2(Math.abs(l.importe_mxn))}</div>
+                          {l.moneda !== "MXN" && <div className="num font-mono text-[10.5px] text-muted-foreground">{fmt.dec2(Math.abs(l.importe_mo))} {l.moneda}</div>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">Rezago {doc.rezago_dias} días</div>
+          </Bloque>
         </div>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Reglas del socio</CardTitle>
-              <CardDescription>{violadas.length ? "Reglas activas que viola este documento." : "No viola ninguna regla activa."}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
+        {/* ── Columna de acción ──────────────────────────────────── */}
+        <aside className="space-y-12 xl:sticky xl:top-24 xl:self-start">
+          <InView>
+            <div className="eyebrow mb-4">Reglas del socio</div>
+            {violadas.length === 0 && explicadas.length === 0 && <div className="text-[13px] text-muted-foreground">No viola reglas activas.</div>}
+            <div className="space-y-2.5">
               {violadas.map((r) => (
-                <div key={r.regla_id} className="rounded-md border border-[#d03b3b]/25 bg-[#d03b3b]/[0.04] p-3">
-                  <div className="flex items-center gap-2"><Badge variant="critico" className="font-mono">{r.regla_id}</Badge><span className="text-[13px] font-medium">{r.nombre}</span></div>
-                  <div className="mt-1.5 text-[12px] text-muted-foreground">Riesgo: {r.riesgo}</div>
+                <div key={r.regla_id} className="rounded-xl border border-signal/25 bg-signal/[0.05] p-4">
+                  <div className="flex items-baseline gap-2.5"><span className="font-mono text-[11px] text-signal">{r.regla_id}</span><span className="text-[13.5px]">{r.nombre}</span></div>
+                  <div className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{r.riesgo}</div>
                 </div>
               ))}
               {explicadas.map((r) => (
-                <div key={r.regla_id} className="rounded-md border p-3">
-                  <div className="flex items-center gap-2"><Badge variant="secondary" className="font-mono">{r.regla_id}</Badge><span className="text-[13px]">{r.nombre}</span></div>
-                  <div className="mt-1.5 text-[12px] text-muted-foreground">Explicada por excepción: {r.motivo}</div>
+                <div key={r.regla_id} className="rounded-xl border border-white/[0.07] p-4">
+                  <div className="flex items-baseline gap-2.5"><span className="font-mono text-[11px] text-muted-foreground">{r.regla_id}</span><span className="text-[13px] text-muted-foreground">{r.nombre}</span></div>
+                  <div className="mt-1.5 text-[12px] text-muted-foreground/80">Explicada: {r.motivo}</div>
                 </div>
               ))}
-            </CardContent>
-          </Card>
+            </div>
+          </InView>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Score LedgerGraph</CardTitle>
-              <CardDescription>Evidencias que más aportan (puntos = peso × bits de sorpresa). Segunda opinión del autoencoder: percentil {fmt.dec1(doc.segunda_opinion)}.</CardDescription>
-            </CardHeader>
-            <CardContent><Explicacion items={doc.explicacion} /></CardContent>
-          </Card>
+          <InView>
+            <div className="eyebrow mb-5 flex justify-between"><span>Evidencias del score</span><span>pts</span></div>
+            <Explicacion items={doc.explicacion} />
+          </InView>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Veredicto del auditor</CardTitle>
-              <CardDescription>Queda registrado quién, cuándo y por qué. Alimenta las excepciones de las reglas.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FeedbackForm docId={doc.doc_id} reglas={violadas.map((r) => ({ regla_id: r.regla_id, nombre: r.nombre }))} />
-              {d.feedback.length > 0 && (
-                <ul className="mt-4 space-y-2 border-t pt-3">
-                  {d.feedback.map((f) => (
-                    <li key={f.id} className="text-[12px]">
-                      <div className="flex items-center gap-2"><Veredicto v={f.veredicto} /><span className="text-muted-foreground">{f.auditor_nombre} · {fmt.fechaHora(f.creado_en)}{f.regla_id ? ` · ${f.regla_id}` : ""}</span></div>
-                      <div className="mt-1">{f.comentario}</div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+          <InView>
+            <div className="eyebrow mb-4">Tu veredicto</div>
+            <FeedbackForm docId={doc.doc_id} reglas={violadas.map((r) => ({ regla_id: r.regla_id, nombre: r.nombre }))} />
+            {d.feedback.length > 0 && (
+              <ul className="mt-6 space-y-4 border-t border-white/[0.06] pt-5">
+                {d.feedback.map((f) => (
+                  <li key={f.id} className="text-[12.5px]">
+                    <div className="flex items-center justify-between gap-2"><Veredicto v={f.veredicto} /><span className="font-mono text-[10px] text-muted-foreground">{fmt.fechaHora(f.creado_en)}</span></div>
+                    <div className="mt-1.5 leading-relaxed text-foreground/85">{f.comentario}</div>
+                    <div className="mt-1 text-[11px] text-muted-foreground">{f.auditor_nombre}{f.regla_id ? ` · ${f.regla_id}` : ""}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </InView>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Cédula de auditoría</CardTitle>
-              <CardDescription>El copiloto redacta la cédula usando solo los datos de este documento.</CardDescription>
-            </CardHeader>
-            <CardContent><BotonCedula docId={doc.doc_id} existentes={d.cedulas.length} /></CardContent>
-          </Card>
-        </div>
+          <InView>
+            <div className="eyebrow mb-4">Cédula de auditoría</div>
+            <BotonCedula docId={doc.doc_id} existentes={d.cedulas.length} />
+          </InView>
+        </aside>
       </div>
     </>
   );

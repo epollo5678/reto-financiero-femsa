@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { rpc } from "@/lib/db";
 import { qsDe, type SP } from "@/lib/filtros";
 import { fmt } from "@/lib/utils";
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TBody, TD, TH, THead, TR } from "@/components/ui";
-import { DocLink, Explicacion, Prioridad, Reglas, type Evidencia } from "@/components/app/common";
+import { Prioridad, Reglas, type Evidencia } from "@/components/app/common";
 import { LineaMensual, UsuarioVsPares } from "@/components/app/charts";
+import { InView, Num, Reveal } from "@/components/app/motion";
 
 interface Det {
   usuario: { usuario: string; usuario_nombre: string; area: string; usuario_sociedad: string; tipo_usuario: string; estatus: string; fecha_baja: string | null } | null;
@@ -23,54 +23,68 @@ export default async function UsuarioPage({ params, searchParams }: { params: { 
   if (!d.usuario) notFound();
   const u = d.usuario;
   const qs = qsDe(searchParams);
-  const distintas = d.cuentas.filter((c) => (c.pct_usuario ?? 0) > 0 && (c.pct_pares ?? 0) < 1).length;
+  const docs = d.mensual.reduce((s, m) => s + m.docs, 0);
+  const exc = d.mensual.reduce((s, m) => s + m.docs_excepcion, 0);
   return (
     <>
-      <Link href={`/usuarios${qs}`} className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Riesgo por usuario</Link>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <Link href={`/usuarios${qs}`} className="group mb-10 inline-flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground transition hover:text-foreground">
+        <ArrowLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-0.5" />Usuarios
+      </Link>
+      <Reveal className="mb-20 flex flex-wrap items-end justify-between gap-10">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">{u.usuario}</h1>
-            {u.estatus === "Baja" && <Badge variant="critico">Baja desde {fmt.fecha(u.fecha_baja)}</Badge>}
-            {u.tipo_usuario === "Genérico" && <Badge variant="critico">Usuario genérico</Badge>}
+          <div className="flex flex-wrap items-center gap-3">
+            {u.estatus === "Baja" && <span className="rounded-full border border-signal/30 bg-signal/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-signal-soft">Baja desde {fmt.fecha(u.fecha_baja)}</span>}
+            {u.tipo_usuario === "Genérico" && <span className="rounded-full border border-signal/30 bg-signal/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-signal-soft">Usuario genérico</span>}
+            <span className="eyebrow">{u.area} · {u.tipo_usuario} · {u.usuario_sociedad}</span>
           </div>
-          <p className="mt-1 text-[13px] text-muted-foreground">{u.usuario_nombre} · {u.area} · {u.tipo_usuario} · sociedad de alta {u.usuario_sociedad}</p>
+          <h1 className="display mt-4 text-[clamp(56px,7vw,96px)] leading-[0.92]">{u.usuario}</h1>
+          <div className="mt-3 text-[15px] text-muted-foreground">{u.usuario_nombre}</div>
         </div>
-        <div className="flex gap-6 text-right">
-          <div><div className="text-[12px] text-muted-foreground">Distancia a pares</div><div className="num text-xl font-semibold">{d.perfil?.distancia_pares == null ? "n/a" : fmt.dec2(d.perfil.distancia_pares)}</div><div className="text-[11px] text-muted-foreground">{d.pares.length} pares en su área</div></div>
-          <div><div className="text-[12px] text-muted-foreground">Combinaciones exclusivas</div><div className="num text-xl font-semibold">{d.perfil?.combinaciones_exclusivas ?? 0}</div><div className="text-[11px] text-muted-foreground">{d.perfil?.docs_exclusivos ?? 0} documentos</div></div>
+        <div className="flex gap-12">
+          {[
+            [docs, "documentos", "int"], [exc, "en excepción", "int"],
+            [d.perfil?.distancia_pares ?? null, "distancia a pares", "dec2"], [d.perfil?.combinaciones_exclusivas ?? 0, "combos únicos", "int"],
+          ].map(([v, t, f], i) => (
+            <div key={t as string}>
+              <div className={`display num text-[44px] leading-none ${i === 1 && (v as number) > 0 ? "text-signal-gradient" : "text-gradient"}`}>
+                {v == null ? "n/a" : <Num value={v as number} format={f as "int" | "dec2"} />}
+              </div>
+              <div className="eyebrow mt-2 text-[9.5px]">{t as string}</div>
+            </div>
+          ))}
         </div>
+      </Reveal>
+
+      <div className="mb-20 grid gap-16 xl:grid-cols-[1.2fr_1fr]">
+        <InView>
+          <div className="mb-6 flex items-baseline gap-4"><span className="font-mono text-[11px] text-signal">01</span><h2 className="display text-[28px] leading-none">Contra sus pares</h2></div>
+          <UsuarioVsPares data={d.cuentas} />
+          <div className="mt-5 font-mono text-[10.5px] text-muted-foreground">% de documentos que tocan cada cuenta · pares: {d.pares.join(", ") || "sin pares"}</div>
+        </InView>
+        <InView delay={0.1}>
+          <div className="mb-6 flex items-baseline gap-4"><span className="font-mono text-[11px] text-signal">02</span><h2 className="display text-[28px] leading-none">Su año</h2></div>
+          <LineaMensual data={d.mensual} />
+        </InView>
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Cómo usa las cuentas vs. sus pares</CardTitle>
-            <CardDescription>% de sus documentos que tocan cada cuenta, contra el promedio de su área ({d.pares.join(", ") || "sin pares"}). {distintas > 0 && `${distintas} cuenta(s) que sus pares casi no usan.`}</CardDescription>
-          </CardHeader>
-          <CardContent><UsuarioVsPares data={d.cuentas} /></CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Actividad mensual</CardTitle><CardDescription>Documentos registrados y cuántos quedaron en excepción.</CardDescription></CardHeader>
-          <CardContent><LineaMensual data={d.mensual} /></CardContent>
-        </Card>
-      </div>
-      <Card className="mt-4">
-        <CardHeader><CardTitle>Sus documentos más sospechosos</CardTitle></CardHeader>
-        <CardContent className="px-0">
-          <Table>
-            <THead><TR><TH>Documento</TH><TH>Fecha</TH><TH>Sociedad</TH><TH className="text-right">Monto</TH><TH>Prioridad</TH><TH>Reglas</TH><TH>Por qué</TH></TR></THead>
-            <TBody>
-              {d.top.map((t) => (
-                <TR key={t.doc_id}>
-                  <TD><DocLink id={t.doc_id} qs={qs} /></TD><TD>{fmt.fecha(t.fecha_contable)}</TD><TD>{t.sociedad}</TD>
-                  <TD className="num text-right">{fmt.mxnFull(t.monto_mxn)}</TD><TD><Prioridad p={t.prioridad} /></TD>
-                  <TD><Reglas ids={t.reglas_violadas} /></TD><TD className="max-w-[320px]"><Explicacion items={t.explicacion} compact /></TD>
-                </TR>
-              ))}
-            </TBody>
-          </Table>
-        </CardContent>
-      </Card>
+
+      <InView>
+        <div className="mb-6 flex items-baseline gap-4"><span className="font-mono text-[11px] text-signal">03</span><h2 className="display text-[28px] leading-none">Sus documentos más sospechosos</h2></div>
+        <ul className="border-t border-white/[0.06]">
+          {d.top.map((t) => (
+            <li key={t.doc_id}>
+              <Link href={`/documento/${encodeURIComponent(t.doc_id)}${qs}`}
+                    className="group grid grid-cols-[200px_110px_120px_1fr_auto_20px] items-center gap-6 border-b border-white/[0.04] px-2 py-4 transition hover:bg-white/[0.025]">
+                <div><div className="font-mono text-[12px] transition group-hover:text-signal-soft">{t.doc_id}</div><div className="text-[11.5px] text-muted-foreground">{fmt.fecha(t.fecha_contable)} · {t.sociedad}</div></div>
+                <Prioridad p={t.prioridad} />
+                <span className="num text-[14px]">{fmt.mxn(t.monto_mxn)}</span>
+                <span className="line-clamp-1 text-[12.5px] text-muted-foreground">{t.explicacion?.slice(0, 2).map((e) => e.evidencia).join(" · ")}</span>
+                <Reglas ids={t.reglas_violadas} />
+                <ArrowUpRight className="h-4 w-4 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </InView>
     </>
   );
 }

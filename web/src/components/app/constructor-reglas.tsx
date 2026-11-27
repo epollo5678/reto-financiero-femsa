@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Save, Trash2, X } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, NativeSelect, Textarea } from "@/components/ui";
+import { Num } from "@/components/app/motion";
+import { Button, Input, Label, NativeSelect, Textarea } from "@/components/ui";
 import { cn, fmt, GRUPO_LABEL } from "@/lib/utils";
 import { guardarRegla, vistaPrevia } from "@/app/actions";
 
@@ -29,16 +30,16 @@ function Chips({ label, valores, opciones, onChange, etiqueta }: {
   return (
     <div className="space-y-1">
       <Label>{label}</Label>
-      <div className="flex min-h-9 flex-wrap items-center gap-1 rounded-md border border-input bg-card p-1">
+      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-1.5 transition hover:border-white/15">
         {sel.map((v) => (
-          <span key={v} className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[12px] text-primary">
+          <span key={v} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] py-1 pl-2.5 pr-1.5 text-[12px] text-foreground">
             {etiqueta ? etiqueta(v) : v}
-            <button type="button" onClick={() => onChange(sel.filter((x) => x !== v))} aria-label={`Quitar ${v}`}><X className="h-3 w-3" /></button>
+            <button type="button" className="rounded-full p-0.5 text-muted-foreground transition hover:bg-signal/20 hover:text-signal-soft" onClick={() => onChange(sel.filter((x) => x !== v))} aria-label={`Quitar ${v}`}><X className="h-3 w-3" /></button>
           </span>
         ))}
-        <select className="h-7 min-w-[120px] flex-1 bg-transparent text-[12px] text-muted-foreground outline-none" value=""
+        <select className="h-7 min-w-[110px] flex-1 cursor-pointer bg-transparent px-1 text-[12px] text-muted-foreground outline-none" value=""
                 onChange={(e) => e.target.value && onChange([...sel, e.target.value])}>
-          <option value="">+ agregar…</option>
+          <option value="">+ agregar</option>
           {opciones.filter((o) => !sel.includes(o.v)).map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}
         </select>
       </div>
@@ -56,8 +57,8 @@ const FLAGS = [
 function EditorLado({ titulo, lado, onChange, cat }: { titulo: string; lado: Lado; onChange: (l: Lado) => void; cat: Catalogos }) {
   const ctaLabel = (c: string) => cat.cuentas.find((x) => x.cuenta === c)?.cuenta_desc ?? c;
   return (
-    <div className="space-y-3 rounded-lg border bg-secondary/30 p-3">
-      <div className="text-[13px] font-semibold">{titulo}</div>
+    <div className="space-y-4 rounded-2xl border border-white/[0.07] bg-white/[0.015] p-5">
+      <div className="display text-[24px] leading-none">{titulo}</div>
       <Chips label="Grupos de análisis" valores={lado.grupo} onChange={(v) => onChange({ ...lado, grupo: v })}
              opciones={cat.grupos.map((g) => ({ v: g, t: GRUPO_LABEL[g] ?? g }))} etiqueta={(g) => GRUPO_LABEL[g] ?? g} />
       <Chips label="Rubros" valores={lado.rubro} onChange={(v) => onChange({ ...lado, rubro: v })} opciones={cat.rubros.map((r) => ({ v: r, t: r }))} />
@@ -122,33 +123,41 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
 
   return (
     <div className="space-y-3">
-      <Card className="sticky top-[60px] z-10 border-primary/30 shadow-md">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 p-3">
-          <div className="flex items-center gap-2 text-[13px] font-semibold">
-            Vista previa en vivo {cargando && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-          </div>
-          {incompleta && <div className="text-[13px] text-muted-foreground">Elige al menos un grupo, rubro o cuenta en cada lado.</div>}
-          {pvErr && <div className="text-[13px] text-destructive">{pvErr}</div>}
-          {pv && !incompleta && (
-            <div className={cn("flex flex-1 flex-wrap items-center gap-x-6 gap-y-2 transition-opacity", cargando && "opacity-50")}>
-              <div><span className="num text-2xl font-semibold text-[#b02a2a]">{fmt.int(pv.docs_excepcion)}</span> <span className="text-[12px] text-muted-foreground">docs en excepción</span></div>
-              <div><span className="num text-2xl font-semibold">{fmt.mxn(pv.monto_excepcion)}</span> <span className="text-[12px] text-muted-foreground">monto</span></div>
-              <div className="text-[12px] text-muted-foreground">{fmt.pct((100 * pv.docs_excepcion) / pv.universo, 3)} del universo · {fmt.int(pv.docs_explicados)} explicados por excepciones</div>
-              {pv.por_pais.length > 0 && <div className="text-[12px]">{pv.por_pais.slice(0, 4).map((p) => `${p.pais.slice(0, 3)} ${p.sociedad}: ${fmt.int(p.docs)}`).join(" · ")}</div>}
-              {pv.por_usuario.length > 0 && <div className="flex flex-wrap gap-1">{pv.por_usuario.slice(0, 4).map((u) => <Badge key={u.usuario} variant="secondary">{u.usuario} · {u.docs}</Badge>)}</div>}
-              {pv.ejemplos.length > 0 && <Link href={`/documento/${encodeURIComponent(pv.ejemplos[0])}`} className="font-mono text-[12px] text-primary hover:underline">Ejemplo: {pv.ejemplos[0]}</Link>}
-            </div>
-          )}
+      <div className="glass sticky top-[76px] z-10 overflow-hidden rounded-2xl border border-white/[0.09] p-6 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-signal/10 blur-3xl" />
+        <div className="eyebrow flex items-center gap-2">
+          <span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-pulse-ring rounded-full bg-signal" /><span className="relative h-2 w-2 rounded-full bg-signal" /></span>
+          Vista previa en vivo · sin guardar
+          {cargando && <Loader2 className="h-3.5 w-3.5 animate-spin text-signal" />}
         </div>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{r.id ? `Editar ${r.id}` : "Nueva regla"}</CardTitle>
-          <CardDescription>Define dos lados (A y B). Las reglas se guardan como datos: no hay que tocar código.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+        {incompleta && <div className="mt-4 text-[14px] text-muted-foreground">Elige algo en el lado A y en el lado B.</div>}
+        {pvErr && <div className="mt-4 text-[13px] text-signal">{pvErr}</div>}
+        {pv && !incompleta && (
+          <div className={cn("mt-4 flex flex-wrap items-end gap-x-12 gap-y-4 transition-opacity", cargando && "opacity-50")}>
+            <div>
+              <div className="display num text-[64px] leading-none text-signal-gradient"><Num value={pv.docs_excepcion} /></div>
+              <div className="eyebrow mt-2 text-[9.5px]">documentos en excepción</div>
+            </div>
+            <div>
+              <div className="display num text-[40px] leading-none text-gradient"><Num value={pv.monto_excepcion} format="mxn" /></div>
+              <div className="eyebrow mt-2 text-[9.5px]">monto</div>
+            </div>
+            <div>
+              <div className="display num text-[40px] leading-none text-muted-foreground"><Num value={pv.docs_explicados} /></div>
+              <div className="eyebrow mt-2 text-[9.5px]">explicados</div>
+            </div>
+            <div className="min-w-[200px] flex-1 space-y-2 pb-1">
+              <div className="font-mono text-[11px] text-muted-foreground">{fmt.pct((100 * pv.docs_excepcion) / pv.universo, 3)} del universo</div>
+              {pv.por_usuario.length > 0 && <div className="flex flex-wrap gap-1.5">{pv.por_usuario.slice(0, 5).map((u) => <span key={u.usuario} className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[10.5px] text-muted-foreground">{u.usuario} <span className="text-foreground/80">{u.docs}</span></span>)}</div>}
+              {pv.ejemplos.length > 0 && <Link href={`/documento/${encodeURIComponent(pv.ejemplos[0])}`} className="inline-block font-mono text-[11px] text-signal-soft underline-offset-4 hover:underline">ej. {pv.ejemplos[0]} →</Link>}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="space-y-6 pt-4">
+        <div className="eyebrow">{r.id ? `Editando ${r.id}` : "Nueva regla"}</div>
           <div className="grid gap-3 md:grid-cols-[1fr_200px_140px]">
-            <div className="space-y-1"><Label>Nombre</Label><Input value={r.nombre} onChange={(e) => setR({ ...r, nombre: e.target.value })} placeholder="Ej. Inventarios vs Provisiones" /></div>
+            <div className="space-y-1"><Label>Nombre</Label><Input value={r.nombre} onChange={(e) => setR({ ...r, nombre: e.target.value })} placeholder="Inventarios vs Provisiones" /></div>
             <div className="space-y-1">
               <Label>Tipo</Label>
               <NativeSelect className="w-full" value={r.tipo} onChange={(e) => setR({ ...r, tipo: e.target.value as ReglaEdit["tipo"] })}>
@@ -170,8 +179,8 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
             <EditorLado titulo={r.tipo === "deben_coexistir" ? "Lado B (debe estar presente)" : "Lado B"} lado={r.definicion.lado_b} onChange={(l) => setDef({ lado_b: l })} cat={cat} />
           </div>
 
-          <div className="rounded-lg border p-3">
-            <div className="mb-2 text-[13px] font-semibold">Filtros (a qué documentos aplica)</div>
+          <div className="rounded-2xl border border-white/[0.07] p-5">
+            <div className="display mb-4 text-[24px] leading-none">A qué documentos aplica</div>
             <div className="grid gap-3 md:grid-cols-3">
               <Chips label="Países" valores={f.pais} onChange={(v) => setDef({ filtros: { ...f, pais: v } })} opciones={cat.paises.map((p) => ({ v: p, t: p }))} />
               <Chips label="Sociedades" valores={f.sociedad} onChange={(v) => setDef({ filtros: { ...f, sociedad: v } })} opciones={cat.sociedades.map((s) => ({ v: s.sociedad, t: `${s.sociedad} · ${s.pais}` }))} />
@@ -193,11 +202,11 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
             </div>
           </div>
 
-          <div className="rounded-lg border p-3">
-            <div className="mb-2 flex items-center justify-between">
+          <div className="rounded-2xl border border-white/[0.07] p-5">
+            <div className="mb-4 flex items-center justify-between">
               <div>
-                <div className="text-[13px] font-semibold">Excepciones configurables</div>
-                <div className="text-[12px] text-muted-foreground">Un documento que viola la regla pero cumple TODOS los criterios de una excepción queda como &quot;explicado&quot;.</div>
+                <div className="display text-[24px] leading-none">Excepciones</div>
+                <div className="mt-1.5 text-[12px] text-muted-foreground">Si cumple todos los criterios, queda como explicado.</div>
               </div>
               <Button size="sm" variant="outline" onClick={() => setDef({ excepciones: [...r.definicion.excepciones, { motivo: "" }] })}><Plus />Excepción</Button>
             </div>
@@ -205,7 +214,7 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
               {r.definicion.excepciones.map((x, i) => {
                 const upd = (patch: Partial<Excepcion>) => setDef({ excepciones: r.definicion.excepciones.map((e, j) => (j === i ? { ...e, ...patch } : e)) });
                 return (
-                  <div key={i} className="grid gap-2 rounded-md bg-secondary/40 p-2 md:grid-cols-[1.3fr_1fr_1fr_0.8fr_auto]">
+                  <div key={i} className="grid gap-3 rounded-xl border border-white/[0.06] bg-white/[0.015] p-3 md:grid-cols-[1.3fr_1fr_1fr_0.8fr_auto]">
                     <div className="space-y-1"><Label>Motivo</Label><Input value={x.motivo} onChange={(e) => upd({ motivo: e.target.value })} placeholder="Ej. Comisiones por interfaz bancaria" /></div>
                     <Chips label="Si contiene la cuenta" valores={x.cuenta_presente} onChange={(v) => upd({ cuenta_presente: v })} opciones={cat.cuentas.map((c) => ({ v: c.cuenta, t: c.cuenta_desc }))}
                            etiqueta={(c) => cat.cuentas.find((y) => y.cuenta === c)?.cuenta_desc ?? c} />
@@ -221,12 +230,11 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
           </div>
 
           <div className="flex items-center gap-3">
-            <Button onClick={guardar} disabled={saving || incompleta || !r.nombre.trim()}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Guardar regla</Button>
-            <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={r.activa} onChange={(e) => setR({ ...r, activa: e.target.checked })} />Activa</label>
-            {msg && <span className={cn("text-[13px]", msg.ok ? "text-[#0b6e0b]" : "text-destructive")}>{msg.t}</span>}
+            <Button size="lg" onClick={guardar} disabled={saving || incompleta || !r.nombre.trim()}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Guardar y recalcular</Button>
+            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground"><input type="checkbox" className="accent-[#ff5a36]" checked={r.activa} onChange={(e) => setR({ ...r, activa: e.target.checked })} />Activa</label>
+            {msg && <span className={cn("text-[13px]", msg.ok ? "text-mint" : "text-signal")}>{msg.t}</span>}
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
     </div>
   );

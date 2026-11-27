@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { FileText, Loader2, Sparkles } from "lucide-react";
+import { ArrowUpRight, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui";
 import { generarCedula, generarResumenPeriodo } from "@/app/actions-copiloto";
 
@@ -10,12 +10,13 @@ type R = { ok: true; data: { id: number; cache?: boolean } } | { ok: false; erro
 
 function Resultado({ r }: { r: R | null }) {
   if (!r) return null;
-  if (!r.ok) return <div className="rounded-md bg-destructive/10 p-2.5 text-xs text-destructive">{r.error}</div>;
+  if (!r.ok) return <div className="rounded-xl border border-signal/25 bg-signal/[0.06] p-3 text-[12px] text-signal-soft">{r.error}</div>;
   return (
-    <div className="rounded-md bg-accent p-2.5 text-xs text-accent-foreground">
-      {r.data.cache ? "Se reutilizó la cédula guardada (los datos no cambiaron)." : "Cédula generada y guardada."}{" "}
-      <Link className="font-medium underline" href={`/cedula/${r.data.id}`}>Abrir cédula</Link>
-    </div>
+    <Link href={`/cedula/${r.data.id}`}
+          className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[12.5px] transition hover:border-white/20">
+      <span>{r.data.cache ? "Cédula guardada (datos sin cambios)" : "Cédula lista"}</span>
+      <span className="flex items-center gap-1 text-muted-foreground group-hover:text-foreground">Abrir<ArrowUpRight className="h-3.5 w-3.5" /></span>
+    </Link>
   );
 }
 
@@ -23,12 +24,12 @@ export function BotonCedula({ docId, existentes }: { docId: string; existentes: 
   const [r, setR] = useState<R | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Button className="w-full" disabled={pending} onClick={() => start(async () => setR((await generarCedula(docId)) as R))}>
         {pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-        {pending ? "Redactando con los datos del documento…" : "Generar cédula de auditoría"}
+        {pending ? "Redactando…" : "Redactar cédula"}
       </Button>
-      {existentes > 0 && <div className="text-[12px] text-muted-foreground"><FileText className="mr-1 inline h-3.5 w-3.5" />{existentes} cédula(s) guardada(s) para este documento.</div>}
+      {existentes > 0 && <div className="text-center font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted-foreground">{existentes} guardada(s)</div>}
       <Resultado r={r} />
     </div>
   );
@@ -38,10 +39,10 @@ export function BotonResumenPeriodo({ filtro, alcance }: { filtro: Record<string
   const [r, setR] = useState<R | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className="flex flex-col items-end gap-2">
-      <Button variant="outline" disabled={pending} onClick={() => start(async () => setR((await generarResumenPeriodo(filtro, alcance)) as R))}>
+    <div className="space-y-3">
+      <Button disabled={pending} onClick={() => start(async () => setR((await generarResumenPeriodo(filtro, alcance)) as R))}>
         {pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-        {pending ? "Redactando resumen…" : "Resumen ejecutivo del periodo"}
+        {pending ? "Redactando…" : "Redactar resumen"}
       </Button>
       <div className="max-w-sm"><Resultado r={r} /></div>
     </div>
