@@ -14,7 +14,7 @@ import postgres from "postgres";
 const FUNCIONES = new Set([
   "app_resumen", "app_grafo", "app_docs_grafo", "app_documento", "app_catalogos", "app_usuarios", "app_usuario",
   "app_bandeja", "app_reglas", "app_regla", "app_guardar_regla", "app_activar_regla", "app_sugerencias",
-  "app_decidir_sugerencia", "app_feedback", "app_laboratorio", "vista_previa_regla",
+  "app_decidir_sugerencia", "app_deshacer_sugerencia", "app_feedback", "app_laboratorio", "vista_previa_regla",
   "app_cedula_buscar", "app_guardar_cedula", "app_cedula", "app_cedulas",
 ]);
 
@@ -22,6 +22,18 @@ type Args = Record<string, unknown>;
 
 let supa: SupabaseClient | null = null;
 let pg: ReturnType<typeof postgres> | null = null;
+let serializar = false;
+
+/**
+ * Fila de consultas: en el modo "transaction" del pooler, postgres.js encima varias consultas en la misma conexión
+ * y una se queda esperando para siempre (timeout). Mandándolas de una en una no pasa.
+ */
+let cola: Promise<unknown> = Promise.resolve();
+function enFila<T>(f: () => Promise<T>): Promise<T> {
+  const p = cola.then(f, f);
+  cola = p.catch(() => undefined);
+  return p;
+}
 
 function cliente(): { tipo: "supabase"; c: SupabaseClient } | { tipo: "pg"; c: ReturnType<typeof postgres> } {
   const url = process.env.SUPABASE_URL;
@@ -32,10 +44,23 @@ function cliente(): { tipo: "supabase"; c: SupabaseClient } | { tipo: "pg"; c: R
   }
   const dbUrl = process.env.SUPABASE_DB_URL;
   if (dbUrl) {
-    pg ??= postgres(dbUrl, { max: 4, idle_timeout: 20, prepare: false });
+    if (process.env.VERCEL) {
+      // En Vercel cada función serverless abre su propio pool. En modo "session" (puerto 5432) cada conexión ocupa
+      // un lugar fijo del pooler (límite 15) y se agota → EMAXCONNSESSION. Se usa el modo "transaction" (6543),
+      // que comparte conexiones, con una sola conexión por instancia y las consultas en fila (ver enFila).
+      pg ??= postgres(urlTransaccional(dbUrl), { max: 1, idle_timeout: 10, max_lifetime: 60 * 5, connect_timeout: 15, prepare: false, fetch_types: false });
+      serializar = true;
+    } else {
+      pg ??= postgres(dbUrl, { max: 4, idle_timeout: 20, prepare: false });
+    }
     return { tipo: "pg", c: pg };
   }
   throw new Error("Configura SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (o SUPABASE_DB_URL) en web/.env.local");
+}
+
+/** Cambia el pooler de Supabase de modo session (5432) a modo transaction (6543); otras URLs no se tocan. */
+function urlTransaccional(u: string): string {
+  return u.replace(/(@[^/]*pooler\.supabase\.com):5432(\/|$)/, "$1:6543$2");
 }
 
 function castDe(v: unknown): string {
@@ -62,6 +87,7 @@ export async function rpc<T = unknown>(fn: string, args: Args = {}): Promise<T> 
     return v !== null && typeof v === "object" ? db.c.json(v as never) : (v as string | number | boolean | null);
   });
   const named = keys.map((k, i) => `${k} => $${i + 1}::${castDe(args[k])}`).join(", ");
-  const rows = await db.c.unsafe(`select public.${fn}(${named}) as r`, params as never[]);
+  const consulta = () => db.c.unsafe(`select public.${fn}(${named}) as r`, params as never[]);
+  const rows = serializar ? await enFila(consulta) : await consulta();
   return rows[0].r as T;
 }

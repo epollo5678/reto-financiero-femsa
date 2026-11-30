@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { motion } from "framer-motion";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Undo2 } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogTrigger, Label, Textarea } from "@/components/ui";
 import { cn, fmt } from "@/lib/utils";
-import { decidirSugerencia } from "@/app/actions";
+import { decidirSugerencia, deshacerSugerencia } from "@/app/actions";
 
 export interface Sugerencia {
   id: number; tipo: string; titulo: string; descripcion: string; estado: string; soporte_docs: number; monto_mxn: number | null;
@@ -30,6 +30,10 @@ export function SugerenciaCard({ s, i = 0 }: { s: Sugerencia; i?: number }) {
   const decidir = (d: "aceptada" | "rechazada") => start(async () => {
     const r = await decidirSugerencia(s.id, d, motivo);
     setMsg(r.ok ? (d === "aceptada" ? "Aceptada · ya es regla activa" : "Rechazada") : r.error);
+  });
+  const deshacer = () => start(async () => {
+    const r = await deshacerSugerencia(s.id);
+    setMsg(r.ok ? "Deshecha · la sugerencia volvió a pendientes" : r.error);
   });
   const ev = s.evidencia;
   const tipo = TIPO[s.tipo] ?? { t: s.tipo, c: "#86868b", texto: "#6e6e73" };
@@ -112,6 +116,21 @@ export function SugerenciaCard({ s, i = 0 }: { s: Sugerencia; i?: number }) {
               {" · "}{s.decidido_por} · {fmt.fechaHora(s.decidido_en)}
               {s.regla_id && <> · <Link href={`/reglas?editar=${s.regla_id}`} className="font-medium text-azul-texto hover:underline">{s.regla_id} ›</Link></>}
               {s.motivo && <div className="mt-1 text-tinta">{s.motivo}</div>}</>}
+            {!msg && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <button disabled={pending} className="mt-2.5 flex items-center gap-1.5 text-[14px] font-medium text-azul-texto hover:underline disabled:opacity-50">
+                    {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />}Deshacer
+                  </button>
+                </DialogTrigger>
+                <DialogContent title="¿Deshacer esta decisión?"
+                               description={s.estado === "aceptada" && s.regla_id
+                                 ? `La regla ${s.regla_id} se da de baja y sus excepciones se recalculan. La sugerencia vuelve a pendientes y queda registrado en el historial.`
+                                 : "La sugerencia vuelve a pendientes para decidirla otra vez."}>
+                  <Button size="lg" disabled={pending} onClick={deshacer}>{pending ? <Loader2 className="animate-spin" /> : <Undo2 />}Sí, deshacer</Button>
+                </DialogContent>
+              </Dialog>
+            )}
           </div>
         )}
       </div>

@@ -50,6 +50,13 @@ export async function activarRegla(id: string, activa: boolean) {
   return r;
 }
 
+/** Deshace una decisión (aceptada o rechazada): la sugerencia vuelve a pendiente y, si había creado una regla, se da de baja. */
+export async function deshacerSugerencia(id: number) {
+  const r = await seguro(() => rpc("app_deshacer_sugerencia", { p_id: id, p_auditor: auditorActual() }));
+  revalidatePath("/", "layout");
+  return r;
+}
+
 export async function decidirSugerencia(id: number, decision: "aceptada" | "rechazada", motivo: string) {
   const r = await seguro(() => rpc("app_decidir_sugerencia", { p_id: id, p_decision: decision, p_auditor: auditorActual(), p_motivo: motivo }));
   revalidatePath("/sugerencias");

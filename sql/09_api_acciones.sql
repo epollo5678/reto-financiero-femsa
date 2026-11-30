@@ -195,3 +195,45 @@ begin
         execute format('grant execute on function %s to service_role', fn);
     end loop;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- 6b. Deshacer una decisión sobre una sugerencia ("Ctrl+Z")
+--     · Aceptada que creó una regla nueva → la regla se da de baja (sus excepciones se borran en cascada)
+--       y queda registrada en el historial con accion = 'baja'.
+--     · Aceptada que agregó una excepción a una regla existente → se quita esa excepción (nueva versión).
+--     · Rechazada → solo vuelve a pendiente.
+--     En todos los casos la sugerencia regresa a "pendiente" y se puede volver a decidir.
+-- ---------------------------------------------------------------------
+create or replace function public.app_deshacer_sugerencia(p_id bigint, p_auditor text)
+returns jsonb language plpgsql set search_path = '' as $fn$
+declare
+    s public.sugerencias;
+    r public.reglas;
+begin
+    select * into s from public.sugerencias where id = p_id for update;
+    if s.id is null then raise exception 'No existe la sugerencia %', p_id; end if;
+    if s.estado = 'pendiente' then raise exception 'La sugerencia no se ha decidido'; end if;
+    if s.estado = 'aceptada' and s.regla_id is not null then
+        select * into r from public.reglas where id = s.regla_id for update;
+        if r.id is not null then
+            if s.tipo = 'excepcion_por_feedback' then
+                update public.reglas
+                   set definicion = jsonb_set(definicion, '{excepciones}',
+                         coalesce((select jsonb_agg(e) from jsonb_array_elements(definicion->'excepciones') e
+                                   where e <> s.regla_propuesta->'agregar_excepcion'), '[]'::jsonb)),
+                       actualizado_por = p_auditor
+                 where id = r.id;
+            elsif r.origen = 'sugerida' then
+                insert into public.reglas_historial (regla_id, version, nombre, definicion, activa, severidad, cambiado_por, accion)
+                values (r.id, r.version + 1, r.nombre, r.definicion, false, r.severidad, p_auditor, 'baja');
+                delete from public.reglas where id = r.id;
+            end if;
+        end if;
+    end if;
+    update public.sugerencias set estado = 'pendiente', decidido_por = null, decidido_en = null, motivo = null, regla_id = null
+     where id = p_id;
+    return (select to_jsonb(x) from public.sugerencias x where x.id = p_id);
+end $fn$;
+
+revoke execute on function public.app_deshacer_sugerencia(bigint, text) from public, anon, authenticated;
+grant execute on function public.app_deshacer_sugerencia(bigint, text) to service_role;

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useInView } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Num } from "@/components/app/motion";
 import { Button, Input, Label, NativeSelect, Textarea } from "@/components/ui";
@@ -113,6 +113,8 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
   const router = useRouter();
   const [r, setR] = useState<ReglaEdit>(inicial);
   const [pv, setPv] = useState<Preview | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelVisible = useInView(panelRef, { margin: "-120px 0px 0px 0px" });
   const [pvErr, setPvErr] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -161,8 +163,9 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
 
   return (
     <div className="space-y-6">
-      {/* Vista previa en vivo: el momento estrella */}
-      <div className="sticky top-[118px] z-20">
+      {/* Vista previa en vivo: el momento estrella. Ya no es pegajosa (tapaba el formulario);
+          cuando sale de pantalla aparece una pastilla flotante pequeña con la cifra. */}
+      <div ref={panelRef}>
         <div className="overflow-hidden rounded-4xl bg-white/90 p-8 shadow-flota ring-1 ring-black/[0.04] backdrop-blur-xl md:p-10">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 text-[15px] font-semibold text-tinta">
@@ -343,6 +346,16 @@ export function ConstructorReglas({ inicial, cat }: { inicial: ReglaEdit; cat: C
           </span>
         )}
       </div>
+      <AnimatePresence>
+        {!panelVisible && pv && !incompleta && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}
+                      className="glass fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full px-5 py-2.5 shadow-flota ring-1 ring-black/[0.06]">
+            {cargando ? <Loader2 className="h-4 w-4 animate-spin text-gris" /> : <span className="h-2 w-2 rounded-full bg-verde" />}
+            <span className="num text-[17px] font-semibold text-tinta"><Num value={pv.docs_excepcion} /></span>
+            <span className="text-[14px] text-gris">documentos en excepción · {fmt.mxn(pv.monto_excepcion)}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
