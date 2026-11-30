@@ -16,7 +16,7 @@ interface Resumen {
   };
   mensual: { mes: number; docs: number; docs_excepcion: number; docs_alta: number; monto_excepcion: number }[];
   por_sociedad: { pais: string; sociedad: string; sociedad_nombre: string; docs: number; docs_excepcion: number; docs_alta: number; monto_excepcion: number; pct_excepcion: number }[];
-  por_regla: { id: string; nombre: string; severidad: string; docs: number; monto: number }[];
+  por_regla: { id: string; nombre: string; severidad: string; origen: string; docs: number; monto: number }[];
   prioridad: Record<string, number>;
   top: { doc_id: string; usuario: string; pais: string; sociedad: string; monto_mxn: number; score: number; prioridad: string; reglas_violadas: string[]; explicacion: Evidencia[] }[];
 }
@@ -169,13 +169,19 @@ export default async function ResumenPage({ searchParams }: { searchParams: SP }
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="eyebrow">Documentos por regla</div>
-              <h3 className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-tinta">Reglas del socio</h3>
+              <h3 className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-tinta">Reglas</h3>
+              <div className="mt-2 flex gap-4 text-[13px] text-gris">
+                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-tinta" />Del socio</span>
+                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#a1a1a6]" />Propuestas del equipo</span>
+              </div>
             </div>
             <Enlace href={`/reglas${qs}`}>Ajustar</Enlace>
           </div>
-          <BarrasLista data={r.por_regla.map((x) => ({
-            id: x.id, nombre: <><span className="mr-2 font-semibold text-alerta-texto">{x.id}</span>{x.nombre}</>,
-            valor: x.docs, extra: fmt.mxn(x.monto), color: "#1d1d1f",
+          <BarrasLista data={[...r.por_regla].sort((a, b) => Number(a.origen !== "socio") - Number(b.origen !== "socio") || b.docs - a.docs).map((x) => ({
+            id: x.id,
+            nombre: <><span className={`mr-2 font-semibold ${x.origen === "socio" ? "text-alerta-texto" : "text-gris"}`}>{x.id}</span>{x.nombre}
+              {x.origen !== "socio" && <span className="ml-2 text-[13px] text-gris">· {x.origen === "equipo" ? "propuesta" : "agregada"}</span>}</>,
+            valor: x.docs, extra: fmt.mxn(x.monto), color: x.origen === "socio" ? "#1d1d1f" : "#a1a1a6",
           }))} />
         </InView>
         <InView delay={0.08} className="panel flex flex-col justify-between p-8 md:p-10 lg:col-span-2">

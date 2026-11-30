@@ -21,7 +21,7 @@ interface Detalle {
   atributos: { justo_bajo_umbral: boolean; fecha_baja_usuario: string | null; monto_mo: number } | null;
   score: { bits: Record<string, number>; componentes: Record<string, number> } | null;
   lineas: { num_linea: number; cuenta: string; cuenta_desc: string; grupo_analisis: string; rubro: string; comunidad: number | null; dh: string; moneda: string; importe_mo: number; importe_mxn: number; tc_aplicado: number }[];
-  reglas: { regla_id: string; nombre: string; riesgo: string; severidad: string; activa: boolean; estado: string; motivo: string | null }[];
+  reglas: { regla_id: string; nombre: string; riesgo: string; severidad: string; activa: boolean; origen: string; estado: string; motivo: string | null }[];
   estadisticas: { universo: number; docs_misma_combinacion: number; docs_usuario: number; docs_usuario_misma_combinacion: number; usuarios_con_esta_combinacion: number; monto_mediano_combinacion: number };
   cuentas_usuario: { cuenta: string; cuenta_desc: string; docs_usuario: number; docs_universo: number }[];
   aristas: { cuenta_a: string; cuenta_b: string; docs: number; pmi: number; rara: boolean }[];
@@ -201,7 +201,7 @@ export default async function DocumentoPage({ params, searchParams }: { params: 
         <aside className="space-y-5 xl:sticky xl:top-[126px] xl:self-start">
           <InView className="panel p-7">
             <div className="mb-4 flex items-baseline justify-between gap-3">
-              <h3 className="text-[21px] font-semibold tracking-[-0.02em] text-tinta">Reglas del socio</h3>
+              <h3 className="text-[21px] font-semibold tracking-[-0.02em] text-tinta">Reglas</h3>
               {violadas.length > 0 && <span className="num shrink-0 text-[15px] font-semibold text-alerta-texto">{violadas.length} {violadas.length === 1 ? "violada" : "violadas"}</span>}
             </div>
             {violadas.length === 0 && explicadas.length === 0 && <div className="text-[15px] text-gris">No viola reglas activas.</div>}
@@ -213,6 +213,7 @@ export default async function DocumentoPage({ params, searchParams }: { params: 
                     <span className="text-[15px] font-medium text-tinta">{r.nombre}</span>
                   </div>
                   <div className="mt-2 text-[13px] leading-snug text-gris">{r.riesgo}</div>
+                  <div className="mt-1.5 text-[12px] font-medium text-gris">{r.origen === "socio" ? "Regla del socio" : r.origen === "equipo" ? "Propuesta del equipo" : "Agregada en la app"}</div>
                 </div>
               ))}
               {explicadas.map((r) => (

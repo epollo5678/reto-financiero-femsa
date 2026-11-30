@@ -169,9 +169,10 @@
   },
   {
     "id": "R6",
+    "origen": "equipo",
     "nombre": "Alta de activo fijo sin inversión en proceso",
     "riesgo": "Todo activo capitalizado debe provenir de un proyecto de inversión preaprobado.",
-    "fuente": "PPTX del socio (lámina 5) y junta del 12-nov-2026",
+    "fuente": "Propuesta del equipo a partir de: PPTX del socio (lámina 5) y junta del 12-nov-2026",
     "tipo": "deben_coexistir",
     "lado_a": {
       "grupo": [
@@ -197,9 +198,10 @@
   },
   {
     "id": "R7",
+    "origen": "equipo",
     "nombre": "Cuenta por pagar sin FAR",
     "riesgo": "Toda factura de operación debe pasar por FAR antes de la cuenta por pagar.",
-    "fuente": "PPTX del socio (lámina 5) y junta del 12-nov-2026",
+    "fuente": "Propuesta del equipo a partir de: PPTX del socio (lámina 5) y junta del 12-nov-2026",
     "tipo": "deben_coexistir",
     "lado_a": {
       "cuenta": [
@@ -223,9 +225,10 @@
   },
   {
     "id": "R8",
+    "origen": "equipo",
     "nombre": "Venta sin cliente",
     "riesgo": "El ingreso por venta debe reconocerse contra la cuenta del cliente (devengación).",
-    "fuente": "Junta con alumnos del 12-nov-2026 (clientes ↔ ventas)",
+    "fuente": "Propuesta del equipo a partir de: Junta con alumnos del 12-nov-2026 (clientes ↔ ventas)",
     "tipo": "deben_coexistir",
     "lado_a": {
       "cuenta": [
@@ -248,9 +251,10 @@
   },
   {
     "id": "R9",
+    "origen": "equipo",
     "nombre": "Provisión de nómina sin gasto de nómina",
     "riesgo": "Las provisiones de sueldos deben ir contra los gastos de nómina.",
-    "fuente": "Junta del 12-nov-2026 (provisiones de sueldos ↔ gastos de nómina)",
+    "fuente": "Propuesta del equipo a partir de: Junta del 12-nov-2026 (provisiones de sueldos ↔ gastos de nómina)",
     "tipo": "deben_coexistir",
     "lado_a": {
       "cuenta": [

@@ -55,9 +55,9 @@ language sql stable as $$
                    round(100.0 * count(*) filter (where en_excepcion) / count(*), 2) as pct_excepcion
             from d group by pais, sociedad) t), '[]'::jsonb),
         'por_regla', coalesce((select jsonb_agg(t order by t.docs desc) from (
-            select r.id, r.nombre, r.severidad, count(*) as docs, coalesce(sum(d.monto_mxn), 0) as monto
+            select r.id, r.nombre, r.severidad, r.origen, count(*) as docs, coalesce(sum(d.monto_mxn), 0) as monto
             from public.excepciones x join public.reglas r on r.id = x.regla_id and r.activa
-            join d on d.doc_id = x.doc_id where x.estado = 'excepcion' group by r.id, r.nombre, r.severidad) t), '[]'::jsonb),
+            join d on d.doc_id = x.doc_id where x.estado = 'excepcion' group by r.id, r.nombre, r.severidad, r.origen) t), '[]'::jsonb),
         'prioridad', coalesce((select jsonb_object_agg(prioridad, n) from (
             select prioridad, count(*) n from d where prioridad is not null group by 1) t), '{}'::jsonb),
         'top', coalesce((select jsonb_agg(t) from (
@@ -150,7 +150,7 @@ language sql stable as $$
         'score', (select to_jsonb(s) from public.scores_documento s where s.doc_id = p_doc),
         'lineas', coalesce((select jsonb_agg(lin) from lin), '[]'::jsonb),
         'reglas', coalesce((select jsonb_agg(t) from (
-            select x.regla_id, r.nombre, r.riesgo, r.severidad, r.activa, x.estado, x.motivo
+            select x.regla_id, r.nombre, r.riesgo, r.severidad, r.activa, r.origen, x.estado, x.motivo
             from public.excepciones x join public.reglas r on r.id = x.regla_id
             where x.doc_id = p_doc order by x.estado, x.regla_id) t), '[]'::jsonb),
         'estadisticas', (select jsonb_build_object(

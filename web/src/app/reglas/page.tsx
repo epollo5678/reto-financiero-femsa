@@ -29,12 +29,14 @@ export default async function ReglasPage({ searchParams }: { searchParams: SP })
       }
     : NUEVA;
   const activas = reglas.filter((r) => r.activa).length;
+  const delSocio = reglas.filter((r) => r.origen === "socio").length;
+  const delEquipo = reglas.filter((r) => r.origen === "equipo").length;
   return (
     <>
       <PageHeader
-        eyebrow="Reglas del socio"
+        eyebrow="Constructor de reglas"
         title={<>Cambia la regla.<br /><span className="text-azul-gradient">Mira el efecto.</span></>}
-        subtitle={`${activas} de ${reglas.length} reglas activas. Cada cambio se recalcula sobre todo el universo.`}
+        subtitle={`${delSocio} reglas del socio y ${delEquipo} propuestas del equipo · ${activas} activas. Cada cambio se recalcula sobre todo el universo.`}
       >
         <Button asChild size="lg"><Link href="/reglas"><Plus />Nueva regla</Link></Button>
       </PageHeader>

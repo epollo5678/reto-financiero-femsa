@@ -31,7 +31,7 @@ create table if not exists public.reglas (
     definicion      jsonb not null,          -- {lado_a, lado_b, filtros, excepciones}
     severidad       text not null default 'media' check (severidad in ('alta', 'media', 'baja')),
     activa          boolean not null default true,
-    origen          text not null default 'socio' check (origen in ('socio', 'sugerida', 'auditor')),
+    origen          text not null default 'socio' check (origen in ('socio', 'equipo', 'sugerida', 'auditor')),
     fuente          text,
     nota            text,
     version         int not null default 1,

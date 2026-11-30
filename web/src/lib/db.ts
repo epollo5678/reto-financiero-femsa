@@ -22,7 +22,6 @@ type Args = Record<string, unknown>;
 
 let supa: SupabaseClient | null = null;
 let pg: ReturnType<typeof postgres> | null = null;
-let serializar = false;
 
 /**
  * Fila de consultas: en el modo "transaction" del pooler, postgres.js encima varias consultas en la misma conexión
@@ -44,15 +43,12 @@ function cliente(): { tipo: "supabase"; c: SupabaseClient } | { tipo: "pg"; c: R
   }
   const dbUrl = process.env.SUPABASE_DB_URL;
   if (dbUrl) {
-    if (process.env.VERCEL) {
-      // En Vercel cada función serverless abre su propio pool. En modo "session" (puerto 5432) cada conexión ocupa
-      // un lugar fijo del pooler (límite 15) y se agota → EMAXCONNSESSION. Se usa el modo "transaction" (6543),
-      // que comparte conexiones, con una sola conexión por instancia y las consultas en fila (ver enFila).
-      pg ??= postgres(urlTransaccional(dbUrl), { max: 1, idle_timeout: 10, max_lifetime: 60 * 5, connect_timeout: 15, prepare: false, fetch_types: false });
-      serializar = true;
-    } else {
-      pg ??= postgres(dbUrl, { max: 4, idle_timeout: 20, prepare: false });
-    }
+    // El pooler de Supabase en modo "session" (puerto 5432) reserva un lugar por conexión (límite 15 para TODOS los
+    // clientes: Vercel, cada servidor local, scripts) y se agota → EMAXCONNSESSION. Se usa el modo "transaction"
+    // (6543), que comparte conexiones, con una sola conexión por proceso y las consultas en fila (ver enFila).
+    pg ??= postgres(urlTransaccional(dbUrl), {
+      max: 1, idle_timeout: 10, max_lifetime: 60 * 5, connect_timeout: 15, prepare: false, fetch_types: false,
+    });
     return { tipo: "pg", c: pg };
   }
   throw new Error("Configura SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (o SUPABASE_DB_URL) en web/.env.local");
@@ -88,6 +84,6 @@ export async function rpc<T = unknown>(fn: string, args: Args = {}): Promise<T> 
   });
   const named = keys.map((k, i) => `${k} => $${i + 1}::${castDe(args[k])}`).join(", ");
   const consulta = () => db.c.unsafe(`select public.${fn}(${named}) as r`, params as never[]);
-  const rows = serializar ? await enFila(consulta) : await consulta();
+  const rows = await enFila(consulta);
   return rows[0].r as T;
 }

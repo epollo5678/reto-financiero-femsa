@@ -90,6 +90,6 @@ def reglas_iniciales() -> list[dict]:
                       ("lado_a", "lado_b", "filtros", "excepciones")}
         out.append({"id": r["id"], "nombre": r["nombre"], "riesgo": r.get("riesgo"), "tipo": r["tipo"],
                     "definicion": json.dumps(definicion, ensure_ascii=False), "severidad": r.get("severidad", "media"),
-                    "activa": bool(r.get("activa", True)), "origen": "socio", "fuente": r.get("fuente"),
+                    "activa": bool(r.get("activa", True)), "origen": r.get("origen", "socio"), "fuente": r.get("fuente"),
                     "nota": " ".join(x for x in (r.get("ajuste"), r.get("nota")) if x) or None})
     return out
