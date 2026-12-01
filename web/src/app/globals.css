@@ -38,6 +38,11 @@
   ::selection {
     background: rgba(0, 113, 227, 0.18);
   }
+  /* Las listas desplegables nativas no deben heredar el color de la pastilla (blanco cuando está activa) */
+  select option {
+    color: #1d1d1f;
+    background-color: #ffffff;
+  }
 }
 
 @layer utilities {

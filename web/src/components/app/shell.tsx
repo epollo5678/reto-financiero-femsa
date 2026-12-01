@@ -100,7 +100,7 @@ export function Navegacion({ pendientes, auditores, auditor }: {
           })}
         </div>
         <label className="relative flex cursor-pointer items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-[13px] text-tinta/80 transition hover:bg-black/[0.05]">
-          <select aria-label="Auditor activo" className="absolute inset-0 cursor-pointer opacity-0" value={auditor}
+          <select aria-label="Auditor activo" className="absolute inset-0 cursor-pointer bg-white text-tinta opacity-0" value={auditor}
                   onChange={(e) => start(() => cambiarAuditor(e.target.value))}>
             {auditores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
           </select>
@@ -127,7 +127,7 @@ function Pill({ value, onChange, label, children, on }: {
       "relative flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors",
       on ? "bg-tinta text-white" : "bg-black/[0.04] text-tinta hover:bg-black/[0.07]",
     )}>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer bg-white text-tinta opacity-0">
         {children}
       </select>
       <span className="pointer-events-none">{label}</span>
