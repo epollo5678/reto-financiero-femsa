@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import postgres from "postgres";
+import { revalidateTag, unstable_cache } from "next/cache";
 
 /**
  * Capa de datos del servidor. La app SOLO llama funciones SQL de la API (sql/08_api_app.sql y 09_api_acciones.sql):
@@ -19,6 +20,15 @@ const FUNCIONES = new Set([
 ]);
 
 type Args = Record<string, unknown>;
+
+/** Funciones que escriben: nunca se cachean y, al terminar, invalidan toda la caché de lecturas. */
+const ESCRITURAS = new Set([
+  "app_guardar_regla", "app_activar_regla", "app_decidir_sugerencia", "app_deshacer_sugerencia", "app_feedback", "app_guardar_cedula",
+]);
+/** Etiqueta común de la caché de lecturas: cualquier escritura la invalida, así nunca se muestran datos viejos. */
+export const ETIQUETA_DATOS = "datos";
+/** Las lecturas se guardan 10 minutos (o hasta la siguiente escritura). Cambios hechos fuera de la app tardan ese tiempo en verse. */
+const VIGENCIA_S = 600;
 
 let supa: SupabaseClient | null = null;
 let pg: ReturnType<typeof postgres> | null = null;
@@ -67,8 +77,21 @@ function castDe(v: unknown): string {
   return "text";
 }
 
+/**
+ * Llama una función SQL de la API. Las lecturas pasan por la caché de datos de Next (compartida entre usuarios y,
+ * en Vercel, entre instancias); las escrituras se ejecutan directo e invalidan la caché.
+ */
 export async function rpc<T = unknown>(fn: string, args: Args = {}): Promise<T> {
   if (!FUNCIONES.has(fn)) throw new Error(`Función no permitida: ${fn}`);
+  if (ESCRITURAS.has(fn)) {
+    const r = await ejecutar<T>(fn, args);
+    revalidateTag(ETIQUETA_DATOS);
+    return r;
+  }
+  return unstable_cache(() => ejecutar<T>(fn, args), ["rpc", fn, JSON.stringify(args)], { revalidate: VIGENCIA_S, tags: [ETIQUETA_DATOS] })();
+}
+
+async function ejecutar<T>(fn: string, args: Args): Promise<T> {
   const db = cliente();
   if (db.tipo === "supabase") {
     const { data, error } = await db.c.rpc(fn, args);

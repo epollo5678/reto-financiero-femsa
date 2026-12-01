@@ -87,7 +87,7 @@ export function Navegacion({ pendientes, auditores, auditor }: {
           {NAV.map(({ href, label }) => {
             const on = activo(path, href);
             return (
-              <Link key={href} href={`${href}${q}`}
+              <Link key={href} href={`${href}${q}`} prefetch
                     className={cn("relative rounded-full px-3.5 py-1.5 text-[13px] transition-colors",
                       on ? "font-medium text-tinta" : "text-tinta/70 hover:text-tinta")}>
                 {on && <motion.span layoutId="nav-activo" className="absolute inset-0 rounded-full bg-black/[0.06]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
