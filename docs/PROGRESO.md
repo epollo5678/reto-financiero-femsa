@@ -1,4 +1,4 @@
-# Progreso de LedgerGraph
+# Progreso de Argus Audit
 
 Todas las cifras de este archivo salen de `docs/generated/*.json` (generados por los notebooks).
 
@@ -69,7 +69,7 @@ cruce de comunidades, distancia a pares) que alimentan el score de la Fase 3.
 - `pipeline/doc_features.py`: 21 atributos por documento (9 del grafo + 12 tabulares), recalculados en cada universo.
 - `pipeline/inject.py`: 7 tipos de anomalía documentados × 30 documentos, en copias del universo (nunca el original).
 - `pipeline/models.py`: 13 métodos — reglas literales y ajustadas, sorpresa en el grafo, Isolation Forest, LOF, HBOS,
-  ECOD, autoencoder, Node2Vec + IF, cruce de comunidades, **LedgerGraph** (score aditivo en bits de sorpresa, pesos
+  ECOD, autoencoder, Node2Vec + IF, cruce de comunidades, **Argus Audit** (score aditivo en bits de sorpresa, pesos
   iguales y ajustados) y ensamble por promedio de rangos.
 - `pipeline/benchmark.py` (12.7 min la corrida completa) y `pipeline/ablation.py`; `notebooks/03_benchmark.ipynb`.
 - Protocolo: semillas 0–4 de ajuste y 5–14 de reporte; leave-one-type-out; casos conocidos sin inyección; los casos
@@ -79,22 +79,22 @@ cruce de comunidades, distancia a pares) que alimentan el score de la Fase 3.
 **Números clave** (fuente: `docs/generated/fase3_metricas.json`, media ± d.e. en 10 semillas de reporte)
 | Método | PR-AUC | P@100 | R@500 | Docs para capturar 90% | Explicabilidad |
 |---|---|---|---|---|---|
-| **LedgerGraph (pesos ajustados)** ← elegido | **0.364 ± 0.042** | 0.53 | 0.58 | 3,394 (4.0%) | 5 |
+| **Argus (pesos ajustados)** ← elegido | **0.364 ± 0.042** | 0.53 | 0.58 | 3,394 (4.0%) | 5 |
 | Autoencoder | 0.324 ± 0.050 | 0.46 | 0.61 | 1,908 (2.3%) | 2 |
 | Sorpresa en el grafo | 0.250 ± 0.010 | 0.54 | 0.34 | — | 5 |
 | Reglas del socio (con excepciones) | 0.052 ± 0.014 | 0.13 | 0.23 | 65,191 (76.9%) | 5 |
 | Reglas del socio (literales) | 0.008 ± 0.004 | 0.04 | 0.04 | 70,047 (82.7%) | 5 |
 
-- Casos conocidos (universo real): LedgerGraph pone al **100% de los documentos dados** (FTREJO, SAP_SOPORTE,
+- Casos conocidos (universo real): Argus Audit pone al **100% de los documentos dados** (FTREJO, SAP_SOPORTE,
   RMORALESC) en el top 500 y al **100% de los 219** en el top 1,000. El top 10 del universo real son todos casos conocidos.
 - Muestreo aleatorio: para capturar el 90% hay que revisar el 90% del universo.
 
-**Por qué LedgerGraph:** mejor PR-AUC entre todos los métodos y explicabilidad máxima: cada documento se explica con
+**Por qué Argus Audit:** mejor PR-AUC entre todos los métodos y explicabilidad máxima: cada documento se explica con
 puntos por evidencia (regla del socio, rareza de la combinación, usuario de baja, monto redondo…). Nunca apaga las
 reglas del socio (piso de peso 0.5; ver ablación).
 
 **Límites (reportados, no escondidos)**
-- LedgerGraph casi no detecta "usuario fuera de su área" (recall@500 = 0.05); el autoencoder (0.88) y LOF (0.86) sí.
+- Argus Audit casi no detecta "usuario fuera de su área" (recall@500 = 0.05); el autoencoder (0.88) y LOF (0.86) sí.
   → Recomendación para la Fase 4/6: una "segunda opinión" del autoencoder en la bandeja.
 - "Manual en fin de semana" y "rezago extremo" compiten con 394 y 114 documentos reales con la misma señal (sin
   etiqueta), así que la evaluación por inyección subestima a todos los métodos en esos tipos.
@@ -168,7 +168,7 @@ claramente que falta la configuración (no simula una respuesta).
 ## Fase 8 · Databricks — ✅ completa (26-nov-2026)
 
 - `databricks/ledgergraph_pipeline.py` (formato fuente de Databricks) y `.ipynb`: notebook autocontenido (sin Supabase
-  ni internet) con ingesta, limpieza, calidad, reglas variables en la tabla Delta `lg_reglas`, grafo, score LedgerGraph
+  ni internet) con ingesta, limpieza, calidad, reglas variables en la tabla Delta `lg_reglas`, grafo, score Argus
   y salidas Delta + CSV. Guía paso a paso en [DATABRICKS.md](DATABRICKS.md).
 - **Validado localmente** (corre en ~1 min): scores idénticos al pipeline para los 84,893 documentos, mismas
   prioridades (850 / 3,396 / 80,647), mismas reglas (R1=116 … R9=10) y 856 documentos en la bandeja, igual que la app.

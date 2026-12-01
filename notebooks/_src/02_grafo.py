@@ -1,7 +1,7 @@
 # %% [markdown]
 # # 02 · El grafo contable
 #
-# **Fase 2 de LedgerGraph.** Convertimos el libro mayor en un **grafo**: cada cuenta es un punto
+# **Fase 2 de Argus Audit.** Convertimos el libro mayor en un **grafo**: cada cuenta es un punto
 # (nodo) y dos cuentas se unen con una línea (arista) cuando aparecen en el mismo asiento.
 #
 # *Analogía:* piensa en una red social de cuentas. "Clientes" y "Ventas" son mejores amigas porque

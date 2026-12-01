@@ -12,7 +12,7 @@
 | 4:30 | Bandeja → documento de FTREJO | "Cada documento trae su explicación con números": combinación que aparece 13 veces en 84,893; el usuario estaba **dado de baja** desde mayo; captura manual en fin de semana; 67 días de rezago. Subgrafo y reglas violadas (R1, R8). | Explicación en lenguaje claro que el auditor puede repetir. |
 | 5:45 | Mismo documento | Registrar veredicto "a investigar" con comentario. "Queda quién, cuándo y por qué. Si marcan 3 iguales como esperados, el sistema propone una excepción: aprende del feedback." (Opcional: generar la cédula con el copiloto.) | El sistema aprende del auditor. |
 | 6:45 | Reglas sugeridas | Tarjeta "Cuando aparece Ventas nacionales, casi siempre aparece IVA trasladado (99.4%); 88 lo rompen". Aceptar → se vuelve regla. | El sistema propone reglas nuevas con evidencia. |
-| 7:30 | Laboratorio de modelos | "Probamos 13 métodos con anomalías escondidas en 15 copias del universo. LedgerGraph: PR-AUC 0.36 vs 0.05 de las reglas; encuentra el 90% revisando 4% del universo, y es explicable." Mencionar el límite (usuario fuera de su área → segunda opinión). | "Probamos varios y este es el mejor, con números." |
+| 7:30 | Laboratorio de modelos | "Probamos 13 métodos con anomalías escondidas en 15 copias del universo. Argus Audit: PR-AUC 0.36 vs 0.05 de las reglas; encuentra el 90% revisando 4% del universo, y es explicable." Mencionar el límite (usuario fuera de su área → segunda opinión). | "Probamos varios y este es el mejor, con números." |
 | 8:30 | Cierre | Entregables: notebook de Databricks (mismos resultados), modelo en Supabase, Power BI, exportación a Excel. Próximos pasos: datos reales, balanzas, FAR. | — |
 
 **Frases clave**

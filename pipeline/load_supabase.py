@@ -1,4 +1,4 @@
-"""Despliegue reproducible e idempotente de LedgerGraph en Supabase (Postgres).
+"""Despliegue reproducible e idempotente de Argus Audit en Supabase (Postgres).
 
 Uso:
     python -m pipeline.load_supabase                 # todo: SQL → raw → limpio → dw → tablas de la app → reglas → verificación

@@ -12,7 +12,7 @@ flowchart TD
     C -->|OK| D[Limpieza RN-01…RN-13<br/>tabla acondicionada<br/>84,893 documentos]
     D --> E[Motor de reglas variables<br/>tabla reglas en JSON]
     D --> F[Grafo contable<br/>comunidades, aristas raras,<br/>distancia a pares]
-    E --> G[Score LedgerGraph<br/>bits de sorpresa por evidencia]
+    E --> G[Score Argus<br/>bits de sorpresa por evidencia]
     F --> G
     G --> H[Bandeja de excepciones<br/>reglas violadas + prioridad alta<br/>por sociedad y país]
     H --> I[Auditor revisa el documento<br/>explicación + cédula del copiloto]

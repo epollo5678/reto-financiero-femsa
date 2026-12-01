@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 08_api_app.sql  (Fase 6)
+-- Argus Audit · 08_api_app.sql  (Fase 6)
 -- API de la app: una función por pantalla (supabase.rpc). Toda la lógica de negocio vive en SQL.
 -- Filtros comunes (jsonb f): {"pais": "...", "sociedad": "...", "mes_desde": 1, "mes_hasta": 9, "usuario": "..."}
 -- Solo la service role (servidor de la app) puede ejecutarlas.
@@ -328,3 +328,46 @@ begin
 end $$;
 grant select on public.v_calibracion_feedback to service_role;
 grant select on dw.dim_transaccion to service_role;
+
+-- ---------------------------------------------------------------------
+-- 9. Libro diario (vista tipo hoja de cálculo): partidas página por página, con el riesgo de su documento.
+--    p_vista: 'todos' | 'atencion' (violan una regla activa o prioridad alta). p_orden: 'fecha' | 'score'.
+--    Se pagina por DOCUMENTO (todas las partidas de un asiento quedan juntas).
+-- ---------------------------------------------------------------------
+create or replace function public.app_libro(f jsonb default '{}'::jsonb, p_vista text default 'todos', p_texto text default null,
+                                            p_orden text default 'fecha', p_pagina int default 1, p_tam int default 40)
+returns jsonb language sql stable as $$
+    -- Filtro y orden sobre columnas angostas (rápido); el detalle (v_documentos, partidas) solo para la página.
+    with exc as materialized (
+        select distinct e.doc_id from public.excepciones e join public.reglas r on r.id = e.regla_id and r.activa
+        where e.estado = 'excepcion'
+    ),
+    d as materialized (
+        select m.doc_id, m.fecha_contable, s.score,
+               (s.prioridad = 'alta' or exists (select 1 from exc where exc.doc_id = m.doc_id)) as atencion
+        from limpio.mv_documentos m left join public.scores_documento s on s.doc_id = m.doc_id
+        where public.app_pasa(f, m.pais, m.sociedad, m.mes, m.usuario)
+          and (p_texto is null or btrim(p_texto) = '' or m.doc_id ilike '%' || btrim(p_texto) || '%'
+               or m.usuario ilike '%' || btrim(p_texto) || '%')
+    ),
+    sel as (select * from d where p_vista <> 'atencion' or atencion),
+    pg as (
+        select sel.*, row_number() over () as orden from (
+            select * from sel
+            order by case when p_orden = 'score' then -coalesce(score, 0) end,
+                     case when p_orden <> 'score' then fecha_contable end, doc_id
+            limit greatest(1, least(p_tam, 200)) offset greatest(0, (p_pagina - 1) * least(p_tam, 200))) sel
+    )
+    select jsonb_build_object(
+        'total_docs', (select count(*) from sel),
+        'docs_universo', (select count(*) from d),
+        'docs_atencion', (select count(*) from d where atencion),
+        'filas', coalesce((select jsonb_agg(t order by t.orden, t.num_linea) from (
+            select pg.orden, v.doc_id, v.fecha_contable, v.pais, v.sociedad, v.usuario, v.tipo_doc, v.captura_manual, v.score,
+                   v.prioridad, v.reglas_violadas, pg.atencion,
+                   l.num_linea, l.cuenta, c.cuenta_desc, c.grupo_analisis, l.dh, l.moneda, l.importe_mo, l.cargo_mxn, l.abono_mxn
+            from pg join public.v_documentos v on v.doc_id = pg.doc_id
+            join limpio.lineas l on l.doc_id = pg.doc_id join limpio.cuentas c on c.cuenta = l.cuenta) t), '[]'::jsonb))
+$$;
+revoke execute on function public.app_libro(jsonb, text, text, text, int, int) from public, anon, authenticated;
+grant execute on function public.app_libro(jsonb, text, text, text, int, int) to service_role;

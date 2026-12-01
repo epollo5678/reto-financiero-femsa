@@ -1,7 +1,7 @@
 {
   "decision": {
     "metodo_elegido": "ledgergraph_ajustado",
-    "nombre": "LedgerGraph (pesos ajustados)",
+    "nombre": "Argus (pesos ajustados)",
     "pr_auc": 0.364,
     "pr_auc_sd": 0.042,
     "p_at_100": 0.53,
@@ -101,7 +101,7 @@
   },
   "leaderboard": {
     "ledgergraph_ajustado": {
-      "metodo_nombre": "LedgerGraph (pesos ajustados)",
+      "metodo_nombre": "Argus (pesos ajustados)",
       "P@50": 0.712,
       "P@100": 0.53,
       "P@500": 0.244,
@@ -233,7 +233,7 @@
       "explicabilidad": 3
     },
     "ledgergraph": {
-      "metodo_nombre": "LedgerGraph (pesos iguales)",
+      "metodo_nombre": "Argus (pesos iguales)",
       "P@50": 0.086,
       "P@100": 0.137,
       "P@500": 0.196,
@@ -886,7 +886,7 @@
       "docs_para_95": 8474,
       "pct_universo_para_90": 7.05
     },
-    "LedgerGraph (pesos ajustados)": {
+    "Argus (pesos ajustados)": {
       "docs_para_50": 331,
       "docs_para_80": 1922,
       "docs_para_90": 3394,

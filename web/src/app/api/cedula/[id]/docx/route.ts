@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     else parrafos.push(new Paragraph({ spacing: { after: 80 }, children: runs(l) }));
   }
   const doc = new Document({
-    creator: "LedgerGraph",
+    creator: "Argus Audit",
     title: `Cédula ${c.doc_id ?? "resumen"}`,
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
     sections: [{ children: parrafos }],

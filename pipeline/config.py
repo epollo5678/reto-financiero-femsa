@@ -1,4 +1,4 @@
-"""Configuración central de LedgerGraph.
+"""Configuración central de Argus Audit.
 
 Todos los parámetros de negocio (fecha de corte, umbrales, semillas) viven aquí
 para que los notebooks, las pruebas y el notebook de Databricks usen los mismos

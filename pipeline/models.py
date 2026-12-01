@@ -176,7 +176,7 @@ def node2vec_if(ctx: Contexto, dim: int = 16, p: float = 1.0, q: float = 1.0) ->
 
 
 # ---------------------------------------------------------------------------
-# LedgerGraph: score aditivo explicable en bits de sorpresa
+# Argus Audit: score aditivo explicable en bits de sorpresa
 # ---------------------------------------------------------------------------
 COMPONENTES = {
     "regla_socio": "viola al menos una regla (ajustada) del socio",

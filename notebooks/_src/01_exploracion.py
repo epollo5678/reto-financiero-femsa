@@ -1,7 +1,7 @@
 # %% [markdown]
 # # 01 · Ingesta, exploración y calidad de datos
 #
-# **LedgerGraph – Reto FEMSA, Auditoría Interna Financiera (KOF)**
+# **Argus Audit – Reto FEMSA, Auditoría Interna Financiera (KOF)**
 #
 # Este notebook es la **Fase 1**: carga las 5 hojas del Excel del socio, perfila cada columna,
 # prueba la calidad (cuadre, conversión, integridad referencial), arma la **bitácora de

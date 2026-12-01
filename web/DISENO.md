@@ -1,4 +1,4 @@
-# Guía de diseño de LedgerGraph (estilo apple.com, fondo blanco)
+# Guía de diseño de Argus Audit (estilo apple.com, fondo blanco)
 
 Referencia: las páginas de producto de apple.com (iPhone, MacBook Pro, "Compare"). Mucho blanco, titulares grandes en
 sans semibold, mosaicos gris claro con esquinas muy redondeadas, cifras enormes, un solo color de acción y poco texto.

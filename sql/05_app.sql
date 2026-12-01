@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 05_app.sql  (Fases 4 y 5)
+-- Argus Audit · 05_app.sql  (Fases 4 y 5)
 -- Tablas que usa la app (esquema public, expuesto por la API de Supabase solo a la service role).
 --   reglas (+ historial), excepciones, scores_documento, grafo_*, comunidades, sugerencias,
 --   feedback, cedulas, auditores, perfil_usuario, laboratorio_modelos.

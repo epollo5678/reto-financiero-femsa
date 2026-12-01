@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 04_dimensional.sql  (Fase 5)
+-- Argus Audit · 04_dimensional.sql  (Fase 5)
 -- Modelo dimensional estilo Kimball en el esquema dw.
 --   Proceso de negocio: registro de partidas de diario (journal entries).
 --   Grano de la tabla de hechos: UNA partida (línea) de un documento contable.

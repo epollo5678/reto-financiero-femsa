@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 03_vistas_derivadas.sql
+-- Argus Audit · 03_vistas_derivadas.sql
 -- Atributos derivados (tabla acondicionada) y pruebas de calidad en SQL.
 -- Equivale a pipeline/features.py (build_documentos) y pipeline/quality.py.
 -- =====================================================================

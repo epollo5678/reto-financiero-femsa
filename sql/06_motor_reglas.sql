@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 06_motor_reglas.sql  (Fase 4)
+-- Argus Audit · 06_motor_reglas.sql  (Fase 4)
 -- Motor de reglas variables en Postgres. Misma semántica que pipeline/rules_engine.py:
 --   * Una partida pertenece a un lado si cumple grupo/rubro/cuenta (OR entre sí), dh, y no está excluida.
 --   * no_deben_coexistir: viola si hay ≥1 partida del lado A y ≥1 partida distinta del lado B.

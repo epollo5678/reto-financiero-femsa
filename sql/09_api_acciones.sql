@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 09_api_acciones.sql  (Fase 6)
+-- Argus Audit · 09_api_acciones.sql  (Fase 6)
 -- Resto de la API de la app: bandeja, reglas, sugerencias, feedback y laboratorio.
 -- Las escrituras también son funciones: validan en la base y dejan rastro de quién y cuándo.
 -- =====================================================================

@@ -15,7 +15,7 @@ const FUNCIONES = new Set([
   "app_resumen", "app_grafo", "app_docs_grafo", "app_documento", "app_catalogos", "app_usuarios", "app_usuario",
   "app_bandeja", "app_reglas", "app_regla", "app_guardar_regla", "app_activar_regla", "app_sugerencias",
   "app_decidir_sugerencia", "app_deshacer_sugerencia", "app_feedback", "app_laboratorio", "vista_previa_regla",
-  "app_cedula_buscar", "app_guardar_cedula", "app_cedula", "app_cedulas",
+  "app_libro", "app_cedula_buscar", "app_guardar_cedula", "app_cedula", "app_cedulas",
 ]);
 
 type Args = Record<string, unknown>;

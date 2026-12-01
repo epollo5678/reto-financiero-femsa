@@ -36,9 +36,9 @@ export default async function CedulaPage({ params }: { params: { id: string } })
                               [&_.text-muted-foreground]:text-gris">
             <header className="mb-12 flex items-start justify-between gap-6 border-b border-black/[0.08] pb-8">
               <div className="flex items-center gap-3.5">
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-gris-fondo print:border print:border-black/[0.12]"><Marca className="h-6 w-6" /></div>
+                <div className="grid h-11 w-11 place-items-center rounded-xl bg-gris-fondo print:border print:border-black/[0.12]"><Marca n={6} className="h-6 w-6" /></div>
                 <div>
-                  <div className="text-[13px] font-medium text-gris">LedgerGraph · Auditoría Interna Financiera</div>
+                  <div className="text-[13px] font-medium text-gris">Argus Audit · Auditoría Interna Financiera</div>
                   <div className="mt-0.5 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-tinta">{titulo}</div>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 02_limpio.sql
+-- Argus Audit · 02_limpio.sql
 -- Capa LIMPIO: tipos correctos, textos estandarizados y catálogos con grupo de análisis.
 -- Replica exactamente pipeline/clean.py y pipeline/features.py.
 -- Cada bloque cita la regla de tratamiento (RN-xx) y la inconsistencia (INC-xx).

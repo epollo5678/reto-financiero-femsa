@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>LedgerGraph · Guía definitiva para el equipo</title>
+<title>Argus Audit · Guía definitiva para el equipo</title>
 <style>
   @page { size: Letter; margin: 18mm 17mm 18mm 17mm; }
   :root { --azul:#1c5cab; --azul2:#2a78d6; --rojo:#d03b3b; --verde:#0b6e0b; --gris:#52514e; --borde:#e2e1dc; --fondo:#f4f6f9; }
@@ -50,13 +50,13 @@
 <!-- ============================== PORTADA ============================== -->
 <section class="portada">
   <div class="small">Reto FEMSA · Auditoría Interna Financiera · Tec de Monterrey</div>
-  <h1>LedgerGraph</h1>
+  <h1>Argus Audit</h1>
   <div class="sub">Guía definitiva para el equipo: todo lo que hay que saber,<br>desde lo básico hasta cómo defenderlo frente a FEMSA</div>
   <div class="kpis">
     <div class="kpi"><b>100%</b><small>de los registros revisados (no muestra)</small></div>
     <div class="kpi"><b>84,893</b><small>documentos · 200,000 partidas</small></div>
     <div class="kpi"><b>850</b><small>documentos de prioridad alta (1%)</small></div>
-    <div class="kpi"><b>0.36 vs 0.05</b><small>PR-AUC LedgerGraph vs reglas solas</small></div>
+    <div class="kpi"><b>0.36 vs 0.05</b><small>PR-AUC Argus Audit vs reglas solas</small></div>
   </div>
   <p class="meta">Formato de clases: cada tema empieza con la idea básica y una analogía, luego el detalle técnico y al final
   "lo que tienes que poder decir". Todas las cifras salen del código del repositorio (<span class="mono">docs/generated/*.json</span>).</p>
@@ -71,7 +71,7 @@
   <li><b>Clase 3 · Las reglas del socio</b>: qué son, por qué fallan literales y por qué deben ser variables.</li>
   <li><b>Clase 4 · Grafos desde cero</b>: nodos, aristas, comunidades, centralidad y qué descubrimos.</li>
   <li><b>Clase 5 · Detección de anomalías y cómo se evalúa</b>: el benchmark, las métricas, los 13 métodos.</li>
-  <li><b>Clase 6 · LedgerGraph</b>: el score elegido, cómo se lee y sus límites.</li>
+  <li><b>Clase 6 · Argus Audit</b>: el score elegido, cómo se lee y sus límites.</li>
   <li><b>Clase 7 · El modelo dimensional (Kimball)</b>: hechos, dimensiones y grano (Etapa 3).</li>
   <li><b>Clase 8 · La arquitectura</b>: Python, Supabase, la app, el copiloto y Databricks.</li>
   <li><b>Clase 9 · Cómo usar la app</b>: pantalla por pantalla.</li>
@@ -122,7 +122,7 @@ se saltó el paso del cliente.</p>
 Auditoría revisa los asientos <b>con muestras</b> porque son demasiados. Una muestra puede dejar fuera justo los casos raros.
 Además, sus criterios (reglas) cambian de un periodo a otro.</div>
 <div class="caja clave"><b class="t">Lo que construimos</b>
-LedgerGraph revisa <b>el 100%</b> del universo, aplica las reglas del socio (editables sin programar), descubre patrones raros
+Argus Audit revisa <b>el 100%</b> del universo, aplica las reglas del socio (editables sin programar), descubre patrones raros
 con un <b>grafo de cuentas</b>, ordena los documentos del más al menos sospechoso con una <b>explicación en números</b>, y todo se
 puede ver por <b>sociedad y país</b> para saber con quién escalar.</div>
 
@@ -256,7 +256,7 @@ Cada cuenta es una persona. Dos cuentas son "amigas" si aparecen en el mismo asi
 (juntas miles de veces). Si "Caja general" aparece del brazo de "Ventas" sin pasar por "Clientes", es una amistad rara que vale la pena revisar.</div>
 <h2>Vocabulario</h2>
 <table>
-<tr><th>Término</th><th>Significado en LedgerGraph</th><th>Número</th></tr>
+<tr><th>Término</th><th>Significado en Argus Audit</th><th>Número</th></tr>
 <tr><td>Nodo</td><td>Una cuenta contable</td><td>44</td></tr>
 <tr><td>Arista</td><td>Dos cuentas aparecen en el mismo documento</td><td>150</td></tr>
 <tr><td>Peso</td><td>Cuántos documentos las juntan</td><td>de 1 a 13,000+</td></tr>
@@ -320,13 +320,13 @@ Además probamos si el método encuentra un tipo de anomalía que el ajuste nunc
 <h2>Los 13 métodos</h2>
 <table>
 <tr><th>Método</th><th>Idea en una frase</th><th>PR-AUC</th><th>Explicable</th></tr>
-<tr><td><b>LedgerGraph (pesos ajustados)</b></td><td>Suma de "sorpresas" de cada evidencia (Clase 6)</td><td><b>0.36</b></td><td>5/5</td></tr>
+<tr><td><b>Argus (pesos ajustados)</b></td><td>Suma de "sorpresas" de cada evidencia (Clase 6)</td><td><b>0.36</b></td><td>5/5</td></tr>
 <tr><td>Autoencoder</td><td>Red neuronal que aprende lo normal; lo que reconstruye mal es raro</td><td>0.32</td><td>2/5</td></tr>
 <tr><td>Sorpresa en el grafo</td><td>Qué tan rara es la combinación, en general y para ese usuario</td><td>0.25</td><td>5/5</td></tr>
 <tr><td>Cruce de comunidades</td><td>Cuántos ciclos contables toca</td><td>0.23</td><td>4/5</td></tr>
 <tr><td>ECOD / HBOS</td><td>Qué tan en la cola está cada atributo</td><td>0.22 / 0.12</td><td>3/5</td></tr>
 <tr><td>Ensamble</td><td>Promedio de rangos de los 3 mejores</td><td>0.20</td><td>3/5</td></tr>
-<tr><td>LedgerGraph (pesos iguales)</td><td>Igual sin ajustar pesos</td><td>0.15</td><td>5/5</td></tr>
+<tr><td>Argus (pesos iguales)</td><td>Igual sin ajustar pesos</td><td>0.15</td><td>5/5</td></tr>
 <tr><td>Isolation Forest</td><td>Lo raro se aísla con pocos cortes al azar</td><td>0.15</td><td>2/5</td></tr>
 <tr><td>LOF</td><td>Lo raro está lejos de sus vecinos</td><td>0.08</td><td>2/5</td></tr>
 <tr><td>Reglas del socio (con excepciones)</td><td>Las 5 alarmas</td><td>0.05</td><td>5/5</td></tr>
@@ -335,11 +335,11 @@ Además probamos si el método encuentra un tipo de anomalía que el ajuste nunc
 </table>
 <img src="../img/f3_heatmap_metodo_tipo.png" style="width:92%"><div class="fig">Figura 5. Qué encuentra cada método si el auditor revisa 500 documentos (recall por tipo).</div>
 <div class="caja clave"><b class="t">Lectura del mapa de calor</b>
-Ningún método encuentra todo. Las reglas atrapan las combinaciones prohibidas; LedgerGraph atrapa además baja, monto redondo y
+Ningún método encuentra todo. Las reglas atrapan las combinaciones prohibidas; Argus Audit atrapa además baja, monto redondo y
 combinaciones nunca vistas; el autoencoder y LOF atrapan "usuario fuera de su área". Por eso combinamos reglas + grafo + una segunda opinión.</div>
 
 <!-- ============================== CLASE 6 ============================== -->
-<h1><span class="num">6</span>LedgerGraph: el método elegido</h1>
+<h1><span class="num">6</span>Argus Audit: el método elegido</h1>
 <div class="caja analogia"><b class="t">Analogía: la sorpresa</b>
 Si te digo "hoy salió el sol", no te sorprende. Si te digo "hoy nevó en Monterrey en agosto", te sorprende mucho. Lo que le pasa a
 la mitad de los documentos aporta poca sorpresa; lo que le pasa a 1 de cada 1,000 aporta mucha.</div>
@@ -444,7 +444,7 @@ El Excel y cualquier archivo con datos a nivel registro viven en <span class="mo
 <tr><td><b>Constructor de reglas</b></td><td>Crear/editar reglas sin código con vista previa en vivo; historial de versiones</td><td>R4: quitar "sin IVA trasladado" → 58 a 17,917.</td></tr>
 <tr><td><b>Reglas sugeridas</b></td><td>Propuestas del sistema con evidencia; aceptar o rechazar (con motivo)</td><td>"Ventas sin IVA trasladado: 88 lo rompen".</td></tr>
 <tr><td><b>Riesgo por usuario</b></td><td>Perfil de cada usuario vs sus pares</td><td>RMORALESC usa caja y bancos mucho más que tesorería.</td></tr>
-<tr><td><b>Laboratorio de modelos</b></td><td>El benchmark completo y por qué elegimos LedgerGraph</td><td>Tabla de clasificación y mapa de calor.</td></tr>
+<tr><td><b>Laboratorio de modelos</b></td><td>El benchmark completo y por qué elegimos Argus Audit</td><td>Tabla de clasificación y mapa de calor.</td></tr>
 </table>
 <div class="caja"><b class="t">Flujo de trabajo del auditor</b>
 Resumen → Bandeja (prioridad alta, su sociedad) → Documento → leer "por qué es atípico" → generar cédula → marcar "esperada" o "a investigar"
@@ -453,7 +453,7 @@ con comentario → escalar a la sociedad y país indicados.</div>
 <!-- ============================== CLASE 10 ============================== -->
 <h1><span class="num">10</span>Power BI paso a paso</h1>
 <h2>1. Cargar los datos</h2>
-<p><b>Opción A (Excel):</b> <span class="mono">LedgerGraph_PowerBI.xlsx</span> → Obtener datos → Excel → selecciona las hojas Documentos, Lineas, Cuentas, Usuarios, Sociedades, Tipos_doc.<br>
+<p><b>Opción A (Excel):</b> <span class="mono">Argus Audit_PowerBI.xlsx</span> → Obtener datos → Excel → selecciona las hojas Documentos, Lineas, Cuentas, Usuarios, Sociedades, Tipos_doc.<br>
 <b>Opción B (Supabase en vivo):</b> Obtener datos → PostgreSQL → servidor del Session pooler (puerto 5432), base <span class="mono">postgres</span> → tablas <span class="mono">dw.*</span>.</p>
 <h2>2. Relaciones (Vista de modelo, uno a varios)</h2>
 <table><tr><th>Desde (1)</th><th>Hacia (*)</th><th>Columna</th></tr>
@@ -491,7 +491,7 @@ Rezago > 30 días = CALCULATE([Documentos], Documentos[rezago_extremo] = TRUE())
 <li><b>Las reglas literales hacen ruido</b>: R4 marcaba el 21% del universo por el IVA; con excepciones configurables quedan 58 casos.</li>
 <li><b>El grafo descubre los ciclos contables solo</b>; los casos sospechosos cruzan ciclos 5.7 veces más.</li>
 <li><b>Diez usuarios concentran los patrones</b>: FTREJO (siguió registrando tras su baja), SAP_SOPORTE (usuario genérico), RMORALESC (montos redondos o justo debajo de $50,000 en tesorería), CAGUILAR (activos contra provisiones), GSALINAS (provisiones contra ingresos) y cinco usuarios de inventarios (bajas manuales contra gasto).</li>
-<li><b>LedgerGraph encuentra 7 veces más</b> que las reglas solas (PR-AUC 0.36 vs 0.05) y captura el 90% revisando 4% del universo.</li>
+<li><b>Argus Audit encuentra 7 veces más</b> que las reglas solas (PR-AUC 0.36 vs 0.05) y captura el 90% revisando 4% del universo.</li>
 </ol>
 <img src="../img/f2_flujo_grupos.png" style="width:70%"><div class="fig">Figura 7. Flujo del dinero entre grupos de cuentas (cargo ← abono).</div>
 <h2>Recomendaciones para FEMSA</h2>

@@ -63,7 +63,7 @@ export default async function LaboratorioPage() {
   const f3 = lab.fase3;
   const nSemillas = (f3?.meta.semillas_ajuste.length ?? 5) + (f3?.meta.semillas_reporte.length ?? 10);
   const esfuerzo = [
-    { t: "LedgerGraph", v: el.docs_para_90 ?? 0, c: "#0071e3" },
+    { t: "Argus", v: el.docs_para_90 ?? 0, c: "#0071e3" },
     { t: "Reglas del socio", v: reglas.docs_para_90 ?? 0, c: "#1d1d1f" },
     { t: "Muestreo aleatorio", v: Math.round(UNIVERSO * 0.9), c: "#d2d2d7" },
   ];

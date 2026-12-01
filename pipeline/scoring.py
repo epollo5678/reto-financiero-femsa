@@ -5,7 +5,7 @@ Prioridad por percentil, definida con la curva de esfuerzo de la Fase 3:
   alta  = top 1% del universo   (el auditor lo revisa sí o sí)
   media = del 1% al 5%          (con 4% del universo se captura ~90% de las anomalías inyectadas)
   baja  = resto
-La "segunda opinión" es el percentil del autoencoder: cubre el punto ciego documentado de LedgerGraph
+La "segunda opinión" es el percentil del autoencoder: cubre el punto ciego documentado de Argus Audit
 (usuario fuera de su área).
 """
 from __future__ import annotations

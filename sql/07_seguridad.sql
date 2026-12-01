@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 07_seguridad.sql  (Fase 5)
+-- Argus Audit · 07_seguridad.sql  (Fase 5)
 -- RLS activado en todas las tablas y políticas mínimas.
 --   * anon (llave pública):        sin acceso a nada.
 --   * authenticated (usuarios):    lectura de las tablas de análisis; escritura solo de feedback propio.

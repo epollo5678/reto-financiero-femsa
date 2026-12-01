@@ -1,4 +1,4 @@
-# LedgerGraph · Auditoría de registros de diario con grafos
+# Argus Audit · Auditoría de registros de diario con grafos
 
 Reto FEMSA – Auditoría Interna Financiera (Coca-Cola FEMSA, SAP S/4HANA). Tec de Monterrey.
 

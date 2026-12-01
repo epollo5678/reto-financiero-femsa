@@ -1,4 +1,4 @@
-# LedgerGraph · Python 3.11 · versiones fijas para reproducibilidad
+# Argus Audit · Python 3.11 · versiones fijas para reproducibilidad
 pandas==3.1.1
 numpy==2.4.6
 openpyxl==3.1.5

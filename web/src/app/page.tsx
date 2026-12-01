@@ -8,6 +8,7 @@ import { BarrasLista, TendenciaMensual } from "@/components/app/charts";
 import { BotonResumenPeriodo } from "@/components/app/cedula";
 import { GalaxiaDiferida } from "@/components/app/galaxia-client";
 import { InView, Num, Reveal } from "@/components/app/motion";
+import { Marca } from "@/components/app/shell";
 
 interface Resumen {
   kpis: {
@@ -52,6 +53,7 @@ export default async function ResumenPage({ searchParams }: { searchParams: SP }
       {/* ── Héroe: titular centrado y el universo debajo, como un producto ── */}
       <section className="relative mb-24 text-center">
         <Reveal>
+          <Marca className="mx-auto mb-6 h-16 w-16" />
           <div className="text-[17px] font-semibold tracking-[-0.02em] text-gris md:text-[19px]">
             {MESES[f.mes_desde ?? 1]}–{MESES[f.mes_hasta ?? 9]} 2026 · {r.por_sociedad.length} sociedades · {paises.length} países
           </div>

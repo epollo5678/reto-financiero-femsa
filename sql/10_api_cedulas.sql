@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 10_api_cedulas.sql  (Fase 7)
+-- Argus Audit · 10_api_cedulas.sql  (Fase 7)
 -- Caché y guardado de las cédulas del copiloto. La caché se busca por (documento, hash del contexto):
 -- si los datos del documento no cambiaron, se reutiliza la cédula sin volver a llamar al LLM.
 -- =====================================================================

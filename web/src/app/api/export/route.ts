@@ -52,7 +52,7 @@ export async function GET(req: Request) {
   }
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "LedgerGraph";
+  wb.creator = "Argus Audit";
   const ws = wb.addWorksheet("Excepciones", { views: [{ state: "frozen", ySplit: 1 }] });
   ws.columns = COLS.map((c) => ({ header: c.header, key: c.key, width: c.width, style: c.fmt ? { numFmt: c.fmt } : {} }));
   filas.forEach((f) => ws.addRow(f));

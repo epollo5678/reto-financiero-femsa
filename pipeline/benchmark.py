@@ -4,9 +4,9 @@
     python -m pipeline.benchmark --rapido   # humo: 1 semilla de ajuste + 2 de reporte
 
 Diseño contra el sobreajuste:
-1. Semillas de AJUSTE (0–4): se eligen hiperparámetros, pesos de LedgerGraph y miembros del ensamble.
+1. Semillas de AJUSTE (0–4): se eligen hiperparámetros, pesos de Argus Audit y miembros del ensamble.
 2. Semillas de REPORTE (5–14): solo se evalúa la configuración ya congelada. Ninguna decisión se toma aquí.
-3. Leave-one-type-out (LOTO): los pesos de LedgerGraph se re-ajustan SIN un tipo de anomalía y se mide cuánto
+3. Leave-one-type-out (LOTO): los pesos de Argus Audit se re-ajustan SIN un tipo de anomalía y se mide cuánto
    recall conserva en ese tipo no visto → ¿generaliza a anomalías que no imaginamos?
 4. Casos conocidos (sin inyección): verdad independiente de nuestras inyecciones.
 5. Los documentos de casos conocidos y los ambiguos de la inyección se EXCLUYEN del pool evaluado
@@ -82,7 +82,7 @@ def _ap(score: pd.Series, y: pd.Series) -> float:
 # Ajuste
 # ---------------------------------------------------------------------------
 def ajustar_pesos(preps: list[Preparado], excluir_tipo: str | None = None, pasadas: int = 2) -> dict:
-    """Ascenso por coordenadas de los pesos de LedgerGraph (maximiza PR-AUC promedio en semillas de ajuste)."""
+    """Ascenso por coordenadas de los pesos de Argus Audit (maximiza PR-AUC promedio en semillas de ajuste)."""
     data = []
     for p in preps:
         bits = ledgergraph_bits(p.ctx).reindex(p.y.index)
@@ -126,7 +126,7 @@ def fase_ajuste(preps: list[Preparado]) -> tuple[dict, pd.DataFrame, dict, list[
         if "hidden" in v:
             v["hidden"] = tuple(v["hidden"])
     pesos = ajustar_pesos(preps)
-    print("  pesos LedgerGraph ajustados:", {k: v for k, v in pesos.items()}, flush=True)
+    print("  pesos Argus Audit ajustados:", {k: v for k, v in pesos.items()}, flush=True)
     # miembros del ensamble: top-3 métodos por PR-AUC promedio (con su mejor config), excluyendo reglas literales
     top = (agg.groupby("metodo")["PR-AUC"].max().drop(["reglas_literal"], errors="ignore")
            .sort_values(ascending=False))

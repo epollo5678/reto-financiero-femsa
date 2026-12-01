@@ -1,4 +1,4 @@
-"""Ablación del diseño de LedgerGraph (Fase 3), reproducible.
+"""Ablación del diseño de Argus Audit (Fase 3), reproducible.
 
     python -m pipeline.ablation      # requiere haber corrido pipeline.benchmark (usa las semillas en caché)
 

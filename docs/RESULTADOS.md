@@ -1,4 +1,4 @@
-# Resultados de LedgerGraph
+# Resultados de Argus Audit
 
 Cifras trazables a `docs/generated/fase1_metricas.json`, `fase2_metricas.json` y `fase3_metricas.json`.
 Datos sintéticos con formato SAP; ver límites al final.
@@ -51,8 +51,8 @@ sospechosos, el 52%.
 Otras señales: 394 capturas manuales en fin de semana, 114 documentos creados más de 30 días después de su fecha
 contable, 204 creados después del corte (10 con fecha de creación futura).
 
-## Hallazgo 5 · LedgerGraph encuentra 7 veces más que las reglas con una fracción del esfuerzo
-| | LedgerGraph | Reglas del socio | Muestreo aleatorio |
+## Hallazgo 5 · Argus Audit encuentra 7 veces más que las reglas con una fracción del esfuerzo
+| | Argus Audit | Reglas del socio | Muestreo aleatorio |
 |---|---|---|---|
 | PR-AUC | 0.364 ± 0.042 | 0.052 | — |
 | Documentos a revisar para encontrar 90% | 3,394 (4.0%) | 65,191 (76.9%) | ~76,400 (90%) |

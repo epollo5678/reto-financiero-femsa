@@ -148,7 +148,7 @@ ${c.justificacion_prioridad}
 ${c.limitaciones}
 
 ---
-_Generada por el copiloto LedgerGraph (${meta.modelo}, ${VERSION_PROMPT}) solo con los datos del documento. Hash de contexto ${meta.hash}._
+_Generada por el copiloto de Argus Audit (${meta.modelo}, ${VERSION_PROMPT}) solo con los datos del documento. Hash de contexto ${meta.hash}._
 ${meta.noVerificadas.length ? `\n> ⚠️ Cifras no verificadas contra los datos: ${meta.noVerificadas.join(", ")}. Revísalas antes de usar la cédula.` : "\n> ✅ Todas las cifras de la cédula se verificaron contra los datos del documento."}
 `;
 }
@@ -176,7 +176,7 @@ ${L(r.recomendaciones)}
 ${r.limitaciones}
 
 ---
-_Generado por el copiloto LedgerGraph (${meta.modelo}, ${VERSION_PROMPT}). Hash de contexto ${meta.hash}._
+_Generado por el copiloto de Argus Audit (${meta.modelo}, ${VERSION_PROMPT}). Hash de contexto ${meta.hash}._
 ${meta.noVerificadas.length ? `\n> ⚠️ Cifras no verificadas: ${meta.noVerificadas.join(", ")}.` : "\n> ✅ Todas las cifras se verificaron contra los datos agregados."}
 `;
 }

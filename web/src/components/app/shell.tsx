@@ -15,6 +15,7 @@ const NAV = [
   { href: "/", label: "Resumen" },
   { href: "/grafo", label: "Grafo" },
   { href: "/excepciones", label: "Bandeja" },
+  { href: "/libro", label: "Libro" },
   { href: "/reglas", label: "Reglas" },
   { href: "/sugerencias", label: "Sugeridas" },
   { href: "/usuarios", label: "Usuarios" },
@@ -22,22 +23,38 @@ const NAV = [
 ];
 
 const TITULOS: Record<string, string> = {
-  "/": "Resumen ejecutivo", "/grafo": "Grafo contable", "/excepciones": "Bandeja de excepciones", "/documento": "Documento",
+  "/": "Resumen ejecutivo", "/grafo": "Grafo contable", "/excepciones": "Bandeja de excepciones", "/libro": "Libro diario", "/documento": "Documento",
   "/reglas": "Constructor de reglas", "/sugerencias": "Reglas sugeridas", "/usuarios": "Riesgo por usuario",
   "/laboratorio": "Laboratorio de modelos", "/cedula": "Cédula",
 };
 
-/** Marca: tres cuentas y una arista rara. */
-export function Marca({ className }: { className?: string }) {
+/** Rojos de la marca por tamaño de cuadrícula (posiciones fijas: siempre se ve igual). */
+const ROJOS: Record<number, number[]> = { 10: [12, 27, 45, 58, 63, 81, 96], 6: [8, 21, 27], 5: [7, 18] };
+
+/**
+ * Marca de Argus Audit: "cien ojos". Una cuadrícula de 10×10 puntos (el 100% revisado, como los cien ojos de Argos)
+ * con unos pocos en rojo: lo que pide atención. En tamaños chicos se usa una cuadrícula de 6×6 para que se lea.
+ */
+export function Marca({ className, n = 10 }: { className?: string; n?: 5 | 6 | 10 }) {
+  const rojos = new Set(ROJOS[n]);
+  const paso = 32 / n;
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <line x1="8" y1="22" x2="16" y2="8" stroke="#1d1d1f" strokeOpacity=".35" strokeWidth="1.6" />
-      <line x1="16" y1="8" x2="24" y2="21" stroke="#1d1d1f" strokeOpacity=".35" strokeWidth="1.6" />
-      <line x1="8" y1="22" x2="24" y2="21" stroke="#ff3b30" strokeWidth="1.8" strokeDasharray="2.4 2" />
-      <circle cx="16" cy="8" r="3.4" fill="#1d1d1f" />
-      <circle cx="8" cy="22" r="2.8" fill="#1d1d1f" />
-      <circle cx="24" cy="21" r="3.8" fill="#ff3b30" />
+      {Array.from({ length: n * n }, (_, i) => {
+        const rojo = rojos.has(i);
+        return <circle key={i} cx={paso * (i % n) + paso / 2} cy={paso * Math.floor(i / n) + paso / 2}
+                       r={paso * (rojo ? 0.4 : 0.3)} fill={rojo ? "#ff3b30" : "#1d1d1f"} />;
+      })}
     </svg>
+  );
+}
+
+/** Nombre con la marca: "Argus" en semibold y "Audit" en gris. */
+export function Logotipo({ className }: { className?: string }) {
+  return (
+    <span className={className}>
+      <span className="font-semibold text-tinta">Argus</span> <span className="font-normal text-gris">Audit</span>
+    </span>
   );
 }
 
@@ -62,9 +79,9 @@ export function Navegacion({ pendientes, auditores, auditor }: {
   return (
     <div className="glass border-b border-black/[0.08]">
       <nav className="mx-auto flex h-12 max-w-[1240px] items-center gap-8 px-8">
-        <Link href={`/${q}`} className="flex items-center gap-2" aria-label="LedgerGraph, inicio">
-          <Marca className="h-[22px] w-[22px]" />
-          <span className="text-[15px] font-semibold tracking-[-0.02em] text-tinta">LedgerGraph</span>
+        <Link href={`/${q}`} className="flex items-center gap-2" aria-label="Argus Audit, inicio">
+          <Marca n={6} className="h-[22px] w-[22px]" />
+          <Logotipo className="text-[16px] tracking-[-0.02em]" />
         </Link>
         <div className="flex flex-1 items-center justify-center gap-1">
           {NAV.map(({ href, label }) => {

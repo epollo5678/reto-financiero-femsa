@@ -1,5 +1,5 @@
 -- =====================================================================
--- LedgerGraph · 01_raw.sql
+-- Argus Audit · 01_raw.sql
 -- Capa RAW: copia fiel de las 5 hojas del Excel del socio, TODO como texto.
 -- No se transforma nada aquí; las conversiones viven en 02_limpio.sql.
 -- La carga la hace pipeline/load_supabase.py (COPY, idempotente: TRUNCATE + COPY).

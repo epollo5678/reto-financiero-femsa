@@ -2,7 +2,7 @@
 
 Dos formas de conectar (elige una):
 
-- **A. Excel / CSV (lo más rápido).** El archivo `LedgerGraph_PowerBI.xlsx` (hojas Documentos, Lineas, Cuentas, Usuarios,
+- **A. Excel / CSV (lo más rápido).** El archivo `Argus Audit_PowerBI.xlsx` (hojas Documentos, Lineas, Cuentas, Usuarios,
   Sociedades, Tipos_doc) o los CSV del notebook de Databricks (`excepciones_activas.csv`, `documentos_scores.csv`,
   `resumen_por_sociedad.csv`). *Obtener datos → Excel* y selecciona todas las hojas.
 - **B. Supabase (Postgres, datos vivos).** *Obtener datos → Base de datos PostgreSQL*. Servidor: el host del *Session

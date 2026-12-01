@@ -1,4 +1,4 @@
-# Metodología de LedgerGraph, explicada desde cero
+# Metodología de Argus Audit, explicada desde cero
 
 Este documento explica **cada pieza** del proyecto como si nunca hubieras visto contabilidad de auditoría, grafos ni
 machine learning. Cada sección tiene: (1) la idea con una analogía, (2) un dibujo y (3) la parte técnica para defenderla
@@ -175,12 +175,12 @@ prueba si generaliza a un tipo de anomalía que el ajuste nunca vio (*leave-one-
 | Autoencoder | Una red neuronal aprende a "reconstruir" lo normal; lo que reconstruye mal es raro |
 | Node2Vec + IF | Convierte cuentas y usuarios en vectores con caminatas aleatorias en el grafo |
 | Cruce de comunidades | Cuántos ciclos contables toca el asiento |
-| **LedgerGraph** | Suma de "sorpresas" en bits de cada evidencia (nuestro método) |
+| **Argus Audit** | Suma de "sorpresas" en bits de cada evidencia (nuestro método) |
 | Ensamble | Promedio de rangos de los 3 mejores |
 
 ---
 
-## 6. LedgerGraph: el método elegido
+## 6. Argus Audit: el método elegido
 
 **Idea:** cada evidencia aporta **puntos de sorpresa**. Algo que le pasa a la mitad de los documentos no sorprende (≈1
 bit); algo que le pasa a 1 de cada 1,000 sorprende mucho (≈10 bits).
@@ -195,7 +195,7 @@ se comporta distinto a su área (11.7) + monto atípico (5.9) → prioridad **al
 
 **Resultados (10 semillas de reporte)**
 
-| | LedgerGraph | Autoencoder | Reglas del socio |
+| | Argus Audit | Autoencoder | Reglas del socio |
 |---|---|---|---|
 | PR-AUC | **0.364 ± 0.042** | 0.324 | 0.052 |
 | Docs para capturar 90% | **3,394 (4.0%)** | 1,908 | 65,191 (77%) |

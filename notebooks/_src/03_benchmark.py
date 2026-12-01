@@ -1,7 +1,7 @@
 # %% [markdown]
 # # 03 · Benchmark de algoritmos: "probamos varios y este es el mejor"
 #
-# **Fase 3 de LedgerGraph.** Comparamos 13 métodos para ordenar los 84,893 documentos del más al menos
+# **Fase 3 de Argus Audit.** Comparamos 13 métodos para ordenar los 84,893 documentos del más al menos
 # sospechoso, y elegimos uno con números.
 #
 # **Unidad de análisis:** el documento contable. **Vector de características:** 21 atributos, 9 del grafo
@@ -69,9 +69,9 @@ print(_inj.__doc__)
 
 # %% [markdown]
 # ## 2. Ajuste (solo semillas 0–4)
-# Mejor configuración por método (PR-AUC promedio), pesos de LedgerGraph y miembros del ensamble.
+# Mejor configuración por método (PR-AUC promedio), pesos de Argus Audit y miembros del ensamble.
 #
-# **Decisión de diseño sobre los pesos de LedgerGraph (ver tabla de ablación abajo).** Si el ajuste puede poner
+# **Decisión de diseño sobre los pesos de Argus Audit (ver tabla de ablación abajo).** Si el ajuste puede poner
 # pesos en 0, "apaga" evidencias, incluida la regla del socio: sube el PR-AUC en inyecciones pero baja la detección
 # de casos conocidos. Como Auditoría pidió que sus reglas **siempre** cuenten, fijamos un piso de 0.5: el ajuste
 # solo calibra la importancia relativa. También probamos contar una evidencia solo si está en el 5% más extremo.
@@ -104,8 +104,8 @@ display(ablacion.round(3))
 NOMBRES = {"reglas_literal": "Reglas del socio (literales)", "reglas_ajustadas": "Reglas del socio (con excepciones)",
            "sorpresa_grafo": "Sorpresa en el grafo", "isolation_forest": "Isolation Forest", "lof": "Local Outlier Factor",
            "hbos": "HBOS", "ecod": "ECOD", "autoencoder": "Autoencoder (MLP)", "node2vec_if": "Node2Vec + Isolation Forest",
-           "cruce_comunidades": "Cruce de comunidades", "ledgergraph": "LedgerGraph (pesos iguales)",
-           "ledgergraph_ajustado": "LedgerGraph (pesos ajustados)", "ensamble": "Ensamble (promedio de rangos)"}
+           "cruce_comunidades": "Cruce de comunidades", "ledgergraph": "Argus (pesos iguales)",
+           "ledgergraph_ajustado": "Argus (pesos ajustados)", "ensamble": "Ensamble (promedio de rangos)"}
 cols = ["P@50", "P@100", "P@500", "R@50", "R@100", "R@500", "PR-AUC", "ROC-AUC", "segundos"]
 g = res.groupby("metodo")[cols]
 lb = g.mean().round(3)
@@ -178,7 +178,7 @@ viz.save(fig, "f3_estabilidad"); plt.show()
 
 # %% [markdown]
 # ## 4. ¿Generaliza a anomalías que no imaginamos? (leave-one-type-out)
-# Para cada tipo: se re-ajustan los pesos de LedgerGraph **sin ese tipo** y se mide su recall@500 en ese tipo.
+# Para cada tipo: se re-ajustan los pesos de Argus Audit **sin ese tipo** y se mide su recall@500 en ese tipo.
 # Si "sin este tipo" queda cerca de "con todos", los pesos no están memorizando nuestras inyecciones.
 
 # %%
@@ -293,12 +293,12 @@ reporting.write_md("fase3_benchmark", [
     ("Decisión", f"Método elegido: **{NOMBRES[elegido]}** (criterio: mayor PR-AUC con explicabilidad ≥ 4)."),
     ("Tabla de clasificación (media ± d.e., semillas de reporte)", lb_fmt.reset_index(names="metodo")),
     ("Recall@500 por tipo de anomalía", heat.rename(index=NOMBRES).round(3).reset_index(names="metodo")),
-    ("Leave-one-type-out (LedgerGraph)", lt.reset_index()),
+    ("Leave-one-type-out (Argus Audit)", lt.reset_index()),
     ("Casos conocidos (universo original)", kct.set_axis([f"{a} {b}" for a, b in kct.columns], axis=1).reset_index(names="metodo")),
     ("Sensibilidad del umbral (mediana entre semillas)", sens.reset_index(names="metodo")),
     ("Configuraciones del ajuste (semillas 0–4)", tab_aj),
-    ("Pesos de LedgerGraph ajustados", pd.DataFrame({"componente": list(pesos), "peso": list(pesos.values())})),
-    ("Ablación del diseño de LedgerGraph", ablacion.round(3)),
+    ("Pesos de Argus Audit ajustados", pd.DataFrame({"componente": list(pesos), "peso": list(pesos.values())})),
+    ("Ablación del diseño de Argus Audit", ablacion.round(3)),
     ("Explicabilidad (1–5)", pd.DataFrame([(NOMBRES.get(k, k), v[0], v[1]) for k, v in EXPLICABILIDAD.items()],
                                           columns=["metodo", "explicabilidad", "justificacion"])),
 ], title="Fase 3 · Benchmark de algoritmos (agregados)")

@@ -1,8 +1,8 @@
-# LedgerGraph en Databricks
+# Argus Audit en Databricks
 
 El notebook [`databricks/ledgergraph_pipeline.py`](../databricks/ledgergraph_pipeline.py) (formato fuente de Databricks)
 y su versión [`.ipynb`](../databricks/ledgergraph_pipeline.ipynb) corren **todo el flujo** sin depender de nada externo:
-ingesta → limpieza → atributos → pruebas de calidad → reglas variables → grafo → score LedgerGraph → tablas Delta y CSV.
+ingesta → limpieza → atributos → pruebas de calidad → reglas variables → grafo → score Argus → tablas Delta y CSV.
 
 - No importa el paquete `pipeline/` ni se conecta a Supabase (Databricks Free Edition restringe internet).
 - Usa solo librerías del runtime: pandas, numpy, openpyxl y (si está) networkx.
@@ -63,7 +63,7 @@ flowchart LR
     SILVER --> GOLD[(Gold<br/>lg_excepciones, lg_scores)]
     REGLAS[(lg_reglas<br/>editada por Auditoría)] --> GOLD
     GOLD --> PBI[Power BI<br/>conector Databricks]
-    GOLD --> APP[App LedgerGraph / Supabase]
+    GOLD --> APP[App Argus Audit / Supabase]
 ```
 
 1. **Ingesta**: un conector a SAP (p. ej. SAP Datasphere o una extracción de las tablas de diario `ACDOCA`/`BKPF`/`BSEG`)

@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # LedgerGraph · Pipeline completo para Databricks
+# MAGIC # Argus Audit · Pipeline completo para Databricks
 # MAGIC
 # MAGIC **Auditoría Interna Financiera FEMSA – revisión del 100% de los registros de diario (journal entries) de KOF.**
 # MAGIC
@@ -14,7 +14,7 @@
 # MAGIC | 4. Calidad | Cuadre, conversión de moneda, integridad referencial | tabla de pruebas |
 # MAGIC | 5. Reglas variables | Las reglas del socio guardadas como **datos** en la tabla `lg_reglas` (editable) | `lg_excepciones` |
 # MAGIC | 6. Grafo | Co-ocurrencia de cuentas, comunidades (ciclos contables), aristas raras | `lg_grafo_aristas` |
-# MAGIC | 7. Score LedgerGraph | Sorpresa (bits) por evidencia, prioridad alta/media/baja y explicación | `lg_scores` |
+# MAGIC | 7. Score Argus | Sorpresa (bits) por evidencia, prioridad alta/media/baja y explicación | `lg_scores` |
 # MAGIC | 8. Exportación | Tablas Delta + CSV en el Volume para Excel / Power BI | CSV |
 # MAGIC
 # MAGIC **Cómo correrlo:** configura los widgets de arriba (catálogo, esquema y ruta del Excel en el Volume) y da **Run all**.
@@ -420,7 +420,7 @@ print(f"Documentos que cruzan comunidades: {100 * (cruces > 1).mean():.2f}%")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 7. Score LedgerGraph (método elegido en el benchmark)
+# MAGIC ## 7. Score Argus (método elegido en el benchmark)
 # MAGIC Cada evidencia se convierte en **bits de sorpresa**: −log₂(fracción de documentos igual o más extremos). El score es la
 # MAGIC suma ponderada (pesos congelados del benchmark, mínimo 0.5: ninguna evidencia se apaga). Prioridad: **alta** = top 1%,
 # MAGIC **media** = 1%–5% (con 4% del universo se capturó ~90% de las anomalías inyectadas), **baja** = resto.

@@ -1,4 +1,4 @@
-# Modelo de datos de LedgerGraph
+# Modelo de datos de Argus Audit
 
 Este documento describe cómo se organizan los datos en Supabase (Postgres): las capas del dato, el modelo
 dimensional estilo Kimball (Etapa 3 del reto) y las tablas que usa la app. Los scripts están en [`/sql`](../sql)
@@ -182,7 +182,7 @@ erDiagram
 |---|---|---|
 | `reglas`, `reglas_historial` | loader (reglas del socio) y app | Reglas variables como JSON; cada cambio guarda versión, autor y fecha. |
 | `excepciones` | motor SQL (`evaluar_regla`) | Documentos que violan cada regla, con estado `excepcion` o `explicado` (+ motivo). |
-| `scores_documento` | loader (Python) | Score LedgerGraph, ranking, percentil, prioridad, explicación y segunda opinión (autoencoder). |
+| `scores_documento` | loader (Python) | Score Argus, ranking, percentil, prioridad, explicación y segunda opinión (autoencoder). |
 | `grafo_nodos`, `grafo_aristas`, `comunidades` | loader (Python) | Grafo de cuentas con comunidades, centralidad y posiciones. |
 | `sugerencias` | loader (Python) y app | Reglas propuestas por el grafo con su evidencia; el auditor las acepta o rechaza. |
 | `feedback` | app | Veredicto del auditor por documento (quién, cuándo, por qué). |

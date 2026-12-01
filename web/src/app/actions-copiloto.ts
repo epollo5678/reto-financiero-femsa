@@ -110,7 +110,7 @@ export async function generarResumenPeriodo(filtro: Record<string, unknown>, alc
         id: t.doc_id, usuario: t.usuario, pais: t.pais, sociedad: t.sociedad, monto_mxn: t.monto_mxn,
         reglas: t.reglas_violadas, evidencias: (t.explicacion ?? []).map((x: any) => x.evidencia),
       })),
-      nota_metodologica: "Revisión del 100% del universo con reglas del socio y score LedgerGraph (grafo de cuentas). Datos sintéticos con formato SAP.",
+      nota_metodologica: "Revisión del 100% del universo con reglas del socio y score Argus (grafo de cuentas). Datos sintéticos con formato SAP.",
     };
     const cfg = modeloConfigurado();
     if (!cfg.ok) throw new Error(cfg.motivo);

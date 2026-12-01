@@ -15,7 +15,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swa
 const geistMono = localFont({ src: "./fonts/GeistMonoVF.woff", variable: "--font-geist-mono", weight: "100 900" });
 
 export const metadata: Metadata = {
-  title: "LedgerGraph",
+  title: "Argus Audit",
   description: "Revisión del 100% de los registros de diario con reglas variables y un grafo contable explicable.",
 };
 
