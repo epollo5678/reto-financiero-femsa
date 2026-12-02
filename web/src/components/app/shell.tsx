@@ -18,11 +18,12 @@ const NAV = [
   { href: "/libro", label: "Libro" },
   { href: "/reglas", label: "Reglas" },
   { href: "/sugerencias", label: "Sugeridas" },
+  { href: "/asistente", label: "Pregúntale" },
 ];
 
 const TITULOS: Record<string, string> = {
   "/": "Resumen ejecutivo", "/grafo": "Grafo contable", "/excepciones": "Bandeja de excepciones", "/libro": "Libro diario", "/documento": "Documento",
-  "/reglas": "Constructor de reglas", "/sugerencias": "Reglas sugeridas", "/usuarios": "Bandeja por usuario",
+  "/reglas": "Constructor de reglas", "/sugerencias": "Reglas sugeridas", "/usuarios": "Bandeja por usuario", "/asistente": "Pregúntale a Argus",
   "/cedula": "Cédula",
 };
 
