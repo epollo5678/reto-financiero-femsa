@@ -18,14 +18,12 @@ const NAV = [
   { href: "/libro", label: "Libro" },
   { href: "/reglas", label: "Reglas" },
   { href: "/sugerencias", label: "Sugeridas" },
-  { href: "/usuarios", label: "Usuarios" },
-  { href: "/laboratorio", label: "Laboratorio" },
 ];
 
 const TITULOS: Record<string, string> = {
   "/": "Resumen ejecutivo", "/grafo": "Grafo contable", "/excepciones": "Bandeja de excepciones", "/libro": "Libro diario", "/documento": "Documento",
-  "/reglas": "Constructor de reglas", "/sugerencias": "Reglas sugeridas", "/usuarios": "Riesgo por usuario",
-  "/laboratorio": "Laboratorio de modelos", "/cedula": "Cédula",
+  "/reglas": "Constructor de reglas", "/sugerencias": "Reglas sugeridas", "/usuarios": "Bandeja por usuario",
+  "/cedula": "Cédula",
 };
 
 /** Rojos de la marca por tamaño de cuadrícula (posiciones fijas: siempre se ve igual). */
@@ -60,7 +58,7 @@ export function Logotipo({ className }: { className?: string }) {
 
 function activo(path: string, href: string) {
   if (href === "/") return path === "/";
-  if (href === "/excepciones") return path.startsWith("/excepciones") || path.startsWith("/documento") || path.startsWith("/cedula");
+  if (href === "/excepciones") return path.startsWith("/excepciones") || path.startsWith("/documento") || path.startsWith("/cedula") || path.startsWith("/usuarios");
   return path.startsWith(href);
 }
 

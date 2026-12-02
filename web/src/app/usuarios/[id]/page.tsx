@@ -33,8 +33,8 @@ export default async function UsuarioPage({ params, searchParams }: { params: { 
   ];
   return (
     <>
-      <Link href={`/usuarios${qs}`} className="group mb-10 inline-flex items-center gap-0.5 text-[15px] text-azul-texto hover:underline">
-        <ChevronLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" />Usuarios
+      <Link href={`/excepciones${qs ? qs + "&" : "?"}vista=usuarios`} className="group mb-10 inline-flex items-center gap-0.5 text-[15px] text-azul-texto hover:underline">
+        <ChevronLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" />Bandeja por usuario
       </Link>
 
       <Reveal className="mb-20">

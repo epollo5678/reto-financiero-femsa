@@ -1,18 +1,57 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { rpc } from "@/lib/db";
-import { qsDe, type SP } from "@/lib/filtros";
+import { filtroDe, qsDe, str, type SP } from "@/lib/filtros";
 import { argsBandeja, type Bandeja } from "@/lib/bandeja";
 import { fmt } from "@/lib/utils";
 import { Tip } from "@/components/ui";
 import { Empty, Prioridad, Reglas, Veredicto } from "@/components/app/common";
 import { BandejaControles, Paginacion } from "@/components/app/bandeja-controles";
 import { Bar, Num, Reveal } from "@/components/app/motion";
+import { BandejaUsuarios, type UsuarioRiesgo } from "@/components/app/bandeja-usuarios";
+import { cn } from "@/lib/utils";
+
+/** Interruptor de vista de la bandeja: por documento o por usuario (se conserva el alcance de la URL). */
+function Vistas({ sp, actual }: { sp: SP; actual: "documentos" | "usuarios" }) {
+  const op = [["documentos", "Por documento"], ["usuarios", "Por usuario"]] as const;
+  return (
+    <div className="mb-10 flex justify-center">
+      <div className="inline-flex rounded-full bg-black/[0.05] p-1">
+        {op.map(([v, t]) => (
+          <Link key={v} href={`/excepciones${qsDe(sp, { vista: v === "documentos" ? null : v, pagina: null, estado: null, regla: null, texto: null })}`}
+                className={cn("rounded-full px-5 py-2 text-[15px] font-medium transition", actual === v ? "bg-white text-tinta shadow-sm" : "text-gris hover:text-tinta")}>
+            {t}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const TAM = 50;
 const COLS = "grid-cols-[minmax(200px,1.15fr)_96px_minmax(140px,0.9fr)_112px_132px_minmax(220px,1.6fr)_112px_16px]";
 
 export default async function ExcepcionesPage({ searchParams }: { searchParams: SP }) {
+  if (str(searchParams.vista) === "usuarios") {
+    const us = await rpc<UsuarioRiesgo[]>("app_usuarios", { f: filtroDe(searchParams) });
+    const conAlta = us.filter((u) => u.docs_alta > 0).length;
+    return (
+      <>
+        <Vistas sp={searchParams} actual="usuarios" />
+        <Reveal className="mb-14 text-center">
+          <div className="text-[17px] font-semibold tracking-[-0.02em] text-alerta">Bandeja por usuario</div>
+          <h1 className="display mx-auto mt-3 max-w-4xl text-[52px] leading-[1.04] md:text-[68px]">
+            <span className="num text-signal-gradient"><Num value={conAlta} /></span> usuarios tienen
+            <br className="hidden md:block" /> documentos en prioridad alta.
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-[19px] leading-[1.45] tracking-[-0.015em] text-gris">
+            Arriba, quien tiene más proporción de documentos raros. El motivo, en palabras. Abre uno para ver su historia.
+          </p>
+        </Reveal>
+        <BandejaUsuarios usuarios={us} qs={qsDe(searchParams, { vista: null })} />
+      </>
+    );
+  }
   const args = argsBandeja(searchParams, TAM);
   const [b, reglas] = await Promise.all([
     rpc<Bandeja>("app_bandeja", args),
@@ -23,6 +62,7 @@ export default async function ExcepcionesPage({ searchParams }: { searchParams: 
   const altas = b.filas.filter((d) => d.prioridad === "alta").length;
   return (
     <>
+      <Vistas sp={searchParams} actual="documentos" />
       {/* ── Héroe: la cifra es el titular ─────────────────────── */}
       <Reveal className="mb-16 text-center">
         <div className="text-[17px] font-semibold tracking-[-0.02em] text-alerta">Bandeja de excepciones</div>
