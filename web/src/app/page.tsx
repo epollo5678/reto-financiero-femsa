@@ -95,32 +95,6 @@ export default async function ResumenPage({ searchParams }: { searchParams: SP }
         <Kpi className="col-span-2 px-4 text-center lg:col-span-1" label="Revisados" value={k.revisados} sub={<>{k.a_investigar} a investigar</>} />
       </InView>
 
-      {/* ── Cómo funciona: el proceso en cinco pasos ── */}
-      <section className="mb-32">
-        <InView className="mb-10 text-center">
-          <h2 className="display text-[32px] leading-tight md:text-[48px]">Cómo funciona.</h2>
-          <p className="mt-3 text-[19px] tracking-[-0.015em] text-gris">De SAP a una lista ordenada, en cinco pasos.</p>
-        </InView>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            { t: "Limpia", d: `${fmt.int(k.documentos)} asientos. 13 inconsistencias documentadas, 36 pruebas de calidad. Nada se borra: lo raro se marca.`, href: `/libro${qs}`, l: "Ver el libro" },
-            { t: "Aplica reglas", d: "Las 5 reglas del socio y 4 propuestas del equipo, guardadas como datos que auditoría edita sin programar.", href: `/reglas${qs}`, l: "Ver reglas" },
-            { t: "Mapea cuentas", d: "Un grafo une cuentas que aparecen juntas. Encuentra 7 ciclos contables y las combinaciones que casi nunca pasan.", href: `/grafo${qs}`, l: "Ver el grafo" },
-            { t: "Mide la sorpresa", d: "15 señales, cada una convertida en qué tan rara es. La suma ordena del más al menos sospechoso.", href: `/excepciones${qs}`, l: "Ver la bandeja" },
-            { t: "Explica", d: "Cada caso dice por qué salió. Y a Argus le puedes preguntar lo que sea, con la fuente a la vista.", href: "/asistente", l: "Preguntarle" },
-          ].map((p, i) => (
-            <InView key={p.t} delay={i * 0.06}>
-              <Link href={p.href} className="panel group flex h-full flex-col p-7 transition duration-300 hover:-translate-y-1 hover:shadow-flota">
-                <span className="num text-[15px] font-semibold text-alerta-texto">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-tinta">{p.t}</h3>
-                <p className="mt-2 text-[15px] leading-snug text-gris">{p.d}</p>
-                <span className="mt-auto pt-6 text-[15px] text-azul-texto group-hover:underline">{p.l} ›</span>
-              </Link>
-            </InView>
-          ))}
-        </div>
-      </section>
-
       {/* ── Bento: el año y con quién escalar ── */}
       <InView className="mb-6 text-center">
         <h2 className="display text-[32px] leading-tight md:text-[48px]">El año, de un vistazo.</h2>

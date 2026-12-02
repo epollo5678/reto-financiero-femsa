@@ -13,11 +13,16 @@ type Mensaje = { rol: "usuario"; texto: string } | { rol: "argus"; texto: string
 const EJEMPLOS = [
   "¿Qué hizo FTREJO y por qué es sospechoso?",
   "Explícame el asiento 1505-2026-110005068",
-  "¿Quiénes son los usuarios más sospechosos?",
   "¿Por qué la R4 marca tan pocos documentos?",
   "¿Cómo va Colombia en septiembre?",
-  "¿Qué cuentas casi nunca van juntas?",
-  "¿Cómo funciona el score de Argus?",
+];
+
+/** Cómo responde Argus: cuatro pasos, para explicarlo de un vistazo. */
+const PROCESO = [
+  { icono: Route, titulo: "Entiende", texto: "Detecta si preguntas por un asiento, un usuario, una regla o el periodo, y qué entidades mencionas." },
+  { icono: Database, titulo: "Recorta", texto: "Consulta solo los datos de esa pregunta. Unos cientos de tokens, no 200,000 partidas." },
+  { icono: Cpu, titulo: "Redacta", texto: "El LLM escribe la respuesta usando únicamente ese contexto." },
+  { icono: ShieldCheck, titulo: "Verifica", texto: "Cada cifra de la respuesta se compara contra los datos. Y el origen queda a la vista." },
 ];
 
 const FASES = ["Entendiendo la pregunta", "Eligiendo qué datos consultar", "Buscando en los registros", "Recortando el contexto", "Redactando la respuesta", "Verificando las cifras"];
@@ -171,11 +176,12 @@ export function ChatArgus() {
   const [texto, setTexto] = useState("");
   const [fase, setFase] = useState(0);
   const [pensando, setPensando] = useState(false);
+  const [vista, setVista] = useState<"chat" | "como">("chat");
   const [, start] = useTransition();
   const previas = useRef<Entidades | undefined>(undefined);
   const fin = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { fin.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [mensajes, pensando]);
+  useEffect(() => { if (mensajes.length || pensando) fin.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [mensajes, pensando]);
   useEffect(() => {
     if (!pensando) return;
     setFase(0);
@@ -203,36 +209,94 @@ export function ChatArgus() {
 
   return (
     <div className="mx-auto max-w-[860px]">
-      {mensajes.length === 0 && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mb-10">
-          <div className="mb-3 text-center text-[14px] font-medium text-gris">Prueba con una de estas</div>
-          <div className="flex flex-wrap justify-center gap-2">
-            {EJEMPLOS.map((e) => (
-              <button key={e} onClick={() => enviar(e)} className="rounded-full bg-white px-4 py-2.5 text-[14.5px] text-tinta shadow-tile ring-1 ring-black/[0.05] transition hover:-translate-y-0.5 hover:shadow-flota">{e}</button>
-            ))}
-          </div>
-        </motion.div>
-      )}
+      <Selector vista={vista} onChange={setVista} />
 
-      <div className="space-y-8 pb-40">
-        {mensajes.map((m, i) => m.rol === "usuario"
-          ? <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
-              <div className="max-w-[80%] rounded-3xl rounded-br-lg bg-azul px-5 py-3 text-[16px] leading-snug text-white">{m.texto}</div>
-            </motion.div>
-          : <MensajeArgus key={i} m={m} />)}
-        <AnimatePresence>{pensando && <motion.div key="p" className="flex gap-4"><span className="w-8" /><Pensando fase={fase} /></motion.div>}</AnimatePresence>
-        <div ref={fin} />
+      <AnimatePresence mode="wait" initial={false}>
+        {vista === "como" ? (
+          <motion.div key="como" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+            <ComoFunciona onProbar={() => setVista("chat")} />
+          </motion.div>
+        ) : (
+          <motion.div key="chat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+            {mensajes.length === 0 && (
+              <div className="mb-10 grid gap-3 sm:grid-cols-2">
+                {EJEMPLOS.map((e) => (
+                  <button key={e} onClick={() => enviar(e)}
+                          className="group flex items-center justify-between gap-3 rounded-2xl bg-white px-5 py-4 text-left text-[15.5px] tracking-[-0.01em] text-tinta shadow-tile ring-1 ring-black/[0.05] transition hover:-translate-y-0.5 hover:shadow-flota">
+                    {e}
+                    <ArrowUp className="h-4 w-4 shrink-0 rotate-45 text-gris-claro transition group-hover:text-azul" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="space-y-8 pb-40">
+              {mensajes.map((m, i) => m.rol === "usuario"
+                ? <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
+                    <div className="max-w-[80%] rounded-3xl rounded-br-lg bg-azul px-5 py-3 text-[16px] leading-snug text-white">{m.texto}</div>
+                  </motion.div>
+                : <MensajeArgus key={i} m={m} />)}
+              <AnimatePresence>{pensando && <motion.div key="p" className="flex gap-4"><span className="w-8" /><Pensando fase={fase} /></motion.div>}</AnimatePresence>
+              <div ref={fin} />
+            </div>
+
+            <form onSubmit={(e) => { e.preventDefault(); enviar(texto); }}
+                  className="glass fixed inset-x-0 bottom-6 z-30 mx-auto flex w-[min(860px,calc(100%-48px))] items-center gap-2 rounded-full p-2 pl-6 shadow-flota ring-1 ring-black/[0.08]">
+              <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregunta sobre un asiento, un usuario, una regla o el periodo…"
+                     className="h-11 flex-1 bg-transparent text-[16px] text-tinta outline-none placeholder:text-gris-claro" aria-label="Pregunta para Argus" />
+              <button type="submit" disabled={!texto.trim() || pensando} aria-label="Enviar"
+                      className="grid h-11 w-11 place-items-center rounded-full bg-azul text-white transition hover:bg-azul-hover disabled:bg-black/10 disabled:text-gris-claro">
+                <ArrowUp className="h-5 w-5" />
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Control segmentado estilo Apple: Chat | Cómo funciona. */
+function Selector({ vista, onChange }: { vista: "chat" | "como"; onChange: (v: "chat" | "como") => void }) {
+  const opciones = [{ id: "chat" as const, label: "Chat" }, { id: "como" as const, label: "Cómo funciona" }];
+  return (
+    <div className="mb-10 flex justify-center">
+      <div className="relative inline-flex rounded-full bg-black/[0.05] p-1">
+        {opciones.map((o) => (
+          <button key={o.id} onClick={() => onChange(o.id)}
+                  className={cn("relative z-10 rounded-full px-5 py-1.5 text-[14px] font-medium transition-colors", vista === o.id ? "text-tinta" : "text-gris hover:text-tinta")}>
+            {vista === o.id && <motion.span layoutId="selector-chat" className="absolute inset-0 -z-10 rounded-full bg-white shadow-sm ring-1 ring-black/[0.04]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+            {o.label}
+          </button>
+        ))}
       </div>
+    </div>
+  );
+}
 
-      <form onSubmit={(e) => { e.preventDefault(); enviar(texto); }}
-            className="glass fixed inset-x-0 bottom-6 z-30 mx-auto flex w-[min(860px,calc(100%-48px))] items-center gap-2 rounded-full p-2 pl-6 shadow-flota ring-1 ring-black/[0.08]">
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pregunta sobre un asiento, un usuario, una regla o el periodo…"
-               className="h-11 flex-1 bg-transparent text-[16px] text-tinta outline-none placeholder:text-gris-claro" aria-label="Pregunta para Argus" />
-        <button type="submit" disabled={!texto.trim() || pensando} aria-label="Enviar"
-                className="grid h-11 w-11 place-items-center rounded-full bg-azul text-white transition hover:bg-azul-hover disabled:bg-black/10 disabled:text-gris-claro">
-          <ArrowUp className="h-5 w-5" />
-        </button>
-      </form>
+/** Vista "Cómo funciona": el camino de una pregunta, en cuatro pasos. */
+function ComoFunciona({ onProbar }: { onProbar: () => void }) {
+  return (
+    <div className="pb-24">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {PROCESO.map((p, i) => (
+          <motion.div key={p.titulo} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 * i, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      className="panel flex flex-col p-8">
+            <div className="flex items-center justify-between">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-gris-fondo text-azul"><p.icono className="h-5 w-5" /></span>
+              <span className="num text-[15px] font-semibold text-gris-claro">{String(i + 1).padStart(2, "0")}</span>
+            </div>
+            <h3 className="mt-6 text-[24px] font-semibold tracking-[-0.025em] text-tinta">{p.titulo}</h3>
+            <p className="mt-2 text-[16px] leading-snug text-gris">{p.texto}</p>
+          </motion.div>
+        ))}
+      </div>
+      <p className="mx-auto mt-10 max-w-xl text-center text-[17px] leading-snug tracking-[-0.015em] text-gris">
+        El modelo nunca consulta la base de datos ni escribe SQL: solo lee lo que Argus le entrega. Por eso cada respuesta se puede rastrear hasta su fuente.
+      </p>
+      <div className="mt-8 flex justify-center">
+        <button onClick={onProbar} className="rounded-full bg-azul px-6 py-3 text-[16px] font-medium text-white transition hover:bg-azul-hover">Probar el chat</button>
+      </div>
     </div>
   );
 }

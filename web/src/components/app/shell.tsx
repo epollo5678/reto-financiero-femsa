@@ -18,12 +18,12 @@ const NAV = [
   { href: "/libro", label: "Libro" },
   { href: "/reglas", label: "Reglas" },
   { href: "/sugerencias", label: "Sugeridas" },
-  { href: "/asistente", label: "Pregúntale" },
+  { href: "/asistente", label: "LLM" },
 ];
 
 const TITULOS: Record<string, string> = {
   "/": "Resumen ejecutivo", "/grafo": "Grafo contable", "/excepciones": "Bandeja de excepciones", "/libro": "Libro diario", "/documento": "Documento",
-  "/reglas": "Constructor de reglas", "/sugerencias": "Reglas sugeridas", "/usuarios": "Bandeja por usuario", "/asistente": "Pregúntale a Argus",
+  "/reglas": "Constructor de reglas", "/sugerencias": "Reglas sugeridas", "/usuarios": "Bandeja por usuario", "/asistente": "LLM",
   "/cedula": "Cédula",
 };
 
@@ -157,6 +157,7 @@ export function Filtros({ cat }: { cat: Catalogos & { usuarios?: { usuario: stri
   const usuario = sp.get("usuario") ?? "";
   const socs = cat.sociedades.filter((s) => !pais || s.pais === pais);
   const titulo = Object.entries(TITULOS).filter(([k]) => (k === "/" ? path === "/" : path.startsWith(k))).map(([, v]) => v)[0] ?? "";
+  if (path.startsWith("/asistente")) return null; // el chat no usa filtros
   return (
     <div className="glass border-b border-black/[0.08]">
       <div className="mx-auto flex h-[52px] max-w-[1240px] items-center gap-2 px-8">
